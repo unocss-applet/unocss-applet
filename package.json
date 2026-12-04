@@ -4,18 +4,6 @@
   "version": "0.16.2",
   "private": true,
   "packageManager": "pnpm@12.3.4",
-  "devEngines": {
-    "runtime": {
-      "name": "node",
-      "version": "26",
-      "onFail": "warn"
-    },
-    "packageManager": {
-      "name": "pnpm",
-      "version": "12.3.4",
-      "onFail": "warn"
-    }
-  },
   "scripts": {
     "dev": "pnpm -r --filter='./packages/*' --parallel run dev",
     "build": "pnpm -r --filter='./packages/*' run build && pnpm -r run build-post",
