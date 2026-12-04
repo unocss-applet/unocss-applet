@@ -184,9 +184,9 @@ chore(deps): bump unocss to 66.8
 
 ### 上游依赖补丁（patches/）
 
-[`patches/@unocss__webpack@66.13.0.patch`](./patches/@unocss__webpack@66.13.0.patch) 修的是 `@unocss/webpack@66.8+` CJS 产物的 interop 缺陷：其 node-mode interop 在 `require(esm)` 下把 magic-string 命名空间当成 default 导出，Taro webpack 构建报 `magic_string.default is not a constructor`。补丁只改一行，把 `__toESM(magic_string, 1)` 改成 `__toESM(magic_string)`。Node 从 22.12 起 `require(esm)` 返回的命名空间带 `__esModule: true`，去掉 node-mode 标志后 esbuild 的 helper 会保留命名空间里真正的 `MagicString` 类，Taro 构建才能过。背景详见 [`COMPATIBILITY.md`](./COMPATIBILITY.md)。
+[`patches/@unocss__webpack@66.13.1.patch`](./patches/@unocss__webpack@66.13.1.patch) 修的是 `@unocss/webpack@66.8+` CJS 产物的 interop 缺陷：其 node-mode interop 在 `require(esm)` 下把 magic-string 命名空间当成 default 导出，Taro webpack 构建报 `magic_string.default is not a constructor`。补丁只改一行，把 `__toESM(magic_string, 1)` 改成 `__toESM(magic_string)`。Node 从 22.12 起 `require(esm)` 返回的命名空间带 `__esModule: true`，去掉 node-mode 标志后 esbuild 的 helper 会保留命名空间里真正的 `MagicString` 类，Taro 构建才能过。背景详见 [`COMPATIBILITY.md`](./COMPATIBILITY.md)。
 
-补丁改的是产物里的 chunk 文件，文件名跟着版本变（66.10.1 是 `dist/unplugin-DZWdE8SL.cjs`，66.12.0 是 `dist/unplugin-BGwGRfkV.cjs`，66.13.0 是 `dist/unplugin-3TNVNVlj.cjs`），所以换版本必须重新生成，不能只改版本号。只改版本号时 pnpm 会提示 `The following patches were not used`，Taro 构建照样报错。重新生成的步骤：
+补丁改的是产物里的 chunk 文件，文件名跟着版本变（66.10.1 是 `dist/unplugin-DZWdE8SL.cjs`，66.12.0 是 `dist/unplugin-BGwGRfkV.cjs`，66.13.0 是 `dist/unplugin-3TNVNVlj.cjs`，66.13.1 是 `dist/unplugin-CLLHKpKf.cjs`），所以换版本必须重新生成，不能只改版本号。只改版本号时 pnpm 会提示 `The following patches were not used`，Taro 构建照样报错。重新生成的步骤：
 
 1. 先跑 `pnpm build:taro:weapp` 确认新版是否已修。已修则删掉 `patches/` 和 `pnpm-workspace.yaml` 里的 `patchedDependencies`。
 2. 没修则 `pnpm patch @unocss/webpack@<新版本>`，在打印出的目录里把那一行改掉，再 `pnpm patch-commit '<打印出的路径>'`。pnpm 会写出新的 patch 文件并更新 `patchedDependencies`。

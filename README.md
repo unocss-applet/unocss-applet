@@ -36,7 +36,7 @@ pnpm add unocss-applet -D # with pnpm
 
 ## 兼容性
 
-`unocss-applet` 当前验证的 UnoCSS 版本是 `66.13.0`，`peerDependencies` 允许 `>=66.10.1 <66.14.0`，需要 Node.js `>= 22.12`。
+`unocss-applet` 当前验证的 UnoCSS 版本是 `66.13.1`，同时支持 `66.13.0`。`peerDependencies` 允许 `>=66.10.1 <66.14.0`。需要 Node.js `>= 22.12`。
 
 ## 使用
 

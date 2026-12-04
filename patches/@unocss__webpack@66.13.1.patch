@@ -1,0 +1,12 @@
+diff --git a/dist/unplugin-CLLHKpKf.cjs b/dist/unplugin-CLLHKpKf.cjs
+--- a/dist/unplugin-CLLHKpKf.cjs
++++ b/dist/unplugin-CLLHKpKf.cjs
+@@ -38,7 +38,7 @@
+ webpack_sources = __toESM(webpack_sources, 1);
+ node_fs_promises = __toESM(node_fs_promises, 1);
+ _jridgewell_remapping = __toESM(_jridgewell_remapping, 1);
+-magic_string = __toESM(magic_string, 1);
++magic_string = __toESM(magic_string);
+ node_crypto = __toESM(node_crypto, 1);
+ const SKIP_START_COMMENT = "@unocss-skip-start";
+ const SKIP_END_COMMENT = "@unocss-skip-end";

@@ -872,4 +872,31 @@ describe('preset-applet-wind4', () => {
     expect(css).toContain('.group-data-_lbracket_state_equals_open_rbracket__colon_font-bold')
     expect(css).toContain('.in-_lbracket_div_rbracket__colon_bg-red-400')
   })
+
+  // 上游 wind4 用 postprocess 实现 `important` 和 `variablePrefix`。
+  // presetApplet 必须保留上游的 postprocess。覆盖它会静默丢弃这两个选项。
+  it('keeps the upstream wind4 postprocessors', async () => {
+    const important = await createGenerator({
+      presets: [
+        presetApplet({
+          preset: 'wind4',
+          presetOptions: { important: true, preflights: { reset: false } },
+        }),
+      ],
+    })
+    const { css: importantCss } = await important.generate('p-2', { preflights: false })
+    expect(importantCss).toContain('!important')
+
+    const prefixed = await createGenerator({
+      presets: [
+        presetApplet({
+          preset: 'wind4',
+          presetOptions: { variablePrefix: 'ua-', preflights: { reset: false } },
+        }),
+      ],
+    })
+    const { css: prefixedCss } = await prefixed.generate('bg-red-100', { preflights: false })
+    expect(prefixedCss).toContain('--ua-bg-opacity')
+    expect(prefixedCss).not.toContain('--un-bg-opacity')
+  })
 })
