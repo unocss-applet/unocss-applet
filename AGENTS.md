@@ -11,7 +11,7 @@
 ## 环境
 
 - Node 26（`.node-version`）；发布的包要求 `>= 22.12`
-- pnpm 12.3.4（`packageManager` 字段），建议 `corepack enable`
+- pnpm 12（`packageManager` 字段），建议 `corepack enable`
 
 ## 常用命令
 
