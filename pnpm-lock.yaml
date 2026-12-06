@@ -399,6 +399,9 @@ catalogs:
     '@unocss/preset-mini':
       specifier: ~66.13.0
       version: 66.13.1
+    '@unocss/preset-rem-to-px':
+      specifier: ~66.13.0
+      version: 66.13.1
     '@unocss/preset-wind3':
       specifier: ~66.13.0
       version: 66.13.1
@@ -466,6 +469,9 @@ importers:
       '@unocss-applet/preset-rem-rpx':
         specifier: workspace:*
         version: link:packages/preset-rem-rpx
+      '@unocss-applet/preset-uvue':
+        specifier: workspace:*
+        version: link:packages/preset-uvue
       '@unocss-applet/reset':
         specifier: workspace:*
         version: link:packages/reset
@@ -757,6 +763,24 @@ importers:
         specifier: catalog:unocss
         version: 66.13.1
 
+  packages/preset-uvue:
+    dependencies:
+      '@unocss-applet/preset-applet':
+        specifier: workspace:*
+        version: link:../preset-applet
+      '@unocss-applet/transformer-hover':
+        specifier: workspace:*
+        version: link:../transformer-hover
+      '@unocss/core':
+        specifier: catalog:unocss
+        version: 66.13.1
+      '@unocss/preset-rem-to-px':
+        specifier: catalog:unocss
+        version: 66.13.1
+      '@unocss/preset-wind3':
+        specifier: catalog:unocss
+        version: 66.13.1
+
   packages/reset: {}
 
   packages/shared: {}
@@ -787,6 +811,9 @@ importers:
       '@unocss-applet/preset-rem-rpx':
         specifier: workspace:*
         version: link:../preset-rem-rpx
+      '@unocss-applet/preset-uvue':
+        specifier: workspace:*
+        version: link:../preset-uvue
       '@unocss-applet/transformer-attributify':
         specifier: workspace:*
         version: link:../transformer-attributify
@@ -4160,6 +4187,9 @@ packages:
 
   '@unocss/preset-mini@66.13.1':
     resolution: {integrity: sha512-vgzmDeWBHYq7vOASifVJg/N1qBoVBc2/EdtF7WbVeatAIJ1l2dz/VuphNMSBzW8qf/3hooQovTYEbQdapErHKA==}
+
+  '@unocss/preset-rem-to-px@66.13.1':
+    resolution: {integrity: sha512-7Xm/KrTKgKgPuXw/Tc9o1WvQEmBQ/0Gf0IpgYQgeXWA4yNDClxtYSHe9BPThc/QBkKt3Ydso0OxHYmg2cHpMnw==}
 
   '@unocss/preset-tagify@66.13.1':
     resolution: {integrity: sha512-IEm3v9Y4jjdek1r3hrfvlNcKVLQWX6t/d9+oq4HFEFvCSSTzzSxuBOT6jG3Z4jDidHSQqZSQxaIxQc8NLRsn+A==}
@@ -14602,6 +14632,10 @@ snapshots:
       '@unocss/core': 66.13.1
       '@unocss/extractor-arbitrary-variants': 66.13.1
       '@unocss/rule-utils': 66.13.1
+
+  '@unocss/preset-rem-to-px@66.13.1':
+    dependencies:
+      '@unocss/core': 66.13.1
 
   '@unocss/preset-tagify@66.13.1':
     dependencies:

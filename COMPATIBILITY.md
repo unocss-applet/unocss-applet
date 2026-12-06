@@ -11,6 +11,35 @@
 
 与 `transformerHover` 组合时，实际执行顺序是 hover 先（用户 transformers 在前）、applet 后（preset 注入在后）：hover 先把 `hover:` token 搬进 `hover-class`，applet 只处理剩余 token，不会与 hover 的编辑重叠。这一顺序不变量由 `test/transformer-applet-source-safety.test.ts` 固定。
 
+## uni-app-x 蒸汽模式（App）
+
+`@unocss-applet/preset-uvue` 面向 uni-app-x **蒸汽模式 + TS**。不支持 UTS 和 VDOM 模式。
+
+App 平台使用原生渲染。CSS 规则和 Web、小程序不同。preset 只输出以下内容：
+
+| 能力 | 支持 | 说明 |
+| --- | :---: | --- |
+| class、复合 class、分组选择器 | ✅ | `.a`、`.a.b`、`.a,.b` |
+| `page` 选择器 | ✅ | preflight 和页面变量 |
+| `prefers-color-scheme` | ✅ | 蒸汽模式需要 HBuilderX 5.25+ |
+| `px`、`rpx` | ✅ | rem 自动转成 px |
+| `rgba()`、`hsla()` | ✅ | 转换现代空格和斜杠语法 |
+| 关系选择器 | ❌ | `space-*`、`divide-*`、`group-*`、`peer-*`、`*:` 被丢弃 |
+| 伪类、伪元素 | ❌ | `hover:` 由 `transformerHover` 搬到 `hover-class`。其他伪类丢弃。 |
+| 属性选择器、attributify | ❌ | App 不支持 |
+| 宽度媒体查询 | ❌ | `sm:`、`md:` 等断点无效 |
+| wind4 | ❌ | `color-mix`、`@property`、`@supports` 不可用 |
+
+其他限制：
+
+- 组件默认 `isolated`。全局工具类影响不到组件。组件需要 `defineOptions({ styleIsolation: 'app' })`。
+- 文字样式必须写在 `<text>` 上。App 样式不继承。
+- flex 默认方向是 `column`。
+- 单 class 覆盖顺序按元素上的 class 属性顺序。Web 按样式表顺序。
+- 运行时拼接的类名不会被扫描。请使用完整类名或 `safelist`。
+- `bg-opacity-*` 等只设置透明度变量的工具类会被丢弃。请使用 `bg-red-500/50`。
+- CSS 交付方式、组件样式隔离和真实 App 编译必须在 HBuilderX 蒸汽模式工程里验证。单测只覆盖 CSS 生成。
+
 ## 版本支持
 
 `unocss-applet` 当前验证的 UnoCSS 版本是 [`66.13.1`](https://github.com/unocss/unocss/releases/tag/v66.13.1)。`66.13.0` 与 `66.13.1` 均已确认支持。`peerDependencies.unocss` 允许下游使用 `>=66.10.1 <66.14.0`，也就是 66.10 到 66.13 之间的任意版本。

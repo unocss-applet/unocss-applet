@@ -28,6 +28,8 @@
 
 解析失败时的选择是「跳过改写」而不是「尽力改写」：宁可漏掉一个工具类，也不能把脚本改坏。改这段逻辑前先读 `test/transformer-applet-source-safety.test.ts`，它固定了这些边界和 transformer 执行顺序（用户 transformer 先、applet 后）。
 
+`transformerApplet({ strict: true })` 使用白名单编码。它只保留 `A-Za-z0-9_-`，其余字符都编码。它同时支持 `.uvue`，供 `@unocss-applet/preset-uvue` 使用。默认黑名单行为不变。
+
 ## 测试
 
 ```bash

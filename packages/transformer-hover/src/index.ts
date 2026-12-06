@@ -1,7 +1,7 @@
 import type { SourceCodeTransformer } from '@unocss/core'
 import type { TransformerHoverOptions } from './types'
 import MagicString from 'magic-string'
-import { encodeAppletChar, encodeNonSpaceLatin, UNSUPPORTED_CHARS } from '../../shared/src'
+import { encodeAppletChar, encodeNonSpaceLatin, encodeStrictClass, UNSUPPORTED_CHARS } from '../../shared/src'
 
 export * from './types'
 
@@ -21,7 +21,7 @@ export * from './types'
  * 不会是数组。永远不会输出空值：`hover-class=""` 虽然无害，但 `hover-class="none"` 是关闭
  * 按压效果的保留值，输出空值有和框架默认值撞车的风险。
  *
- * 适用范围：`.vue`（uni-app / Taro-vue）和 `.jsx` / `.tsx`（Taro React）。正则匹配的坑和
+ * 适用范围：`.uvue`（uni-app-x 蒸汽模式）、`.vue`（uni-app / Taro-vue）和 `.jsx` / `.tsx`（Taro React）。正则匹配的坑和
  * 对策与 `transformer-attributify` 相同——完整清单见它的文件头注释（JSX 表达式容器里的
  * `>`、Fragment 短语法、注释等）。尤其注意：JSX 表达式容器里的任何 `>` 都会被当成标签的
  * 结束 `>`，元素只匹配到那个 `>` 为止，然后被静默跳过。
@@ -139,7 +139,7 @@ export function transformerHover(options: TransformerHoverOptions = {}): SourceC
     name: 'transformer-hover',
     enforce: 'pre',
     async transform(s, id, { uno, tokens: unoTokens }) {
-      if (!/\.(?:vue|[jt]sx)$/.test(id))
+      if (!/\.(?:uvue|vue|[jt]sx)$/.test(id))
         return
 
       const isJsx = /\.(?:j|t)sx$/.test(id)
@@ -150,6 +150,21 @@ export function transformerHover(options: TransformerHoverOptions = {}): SourceC
 
       const code = new MagicString(s.toString())
 
+      // UTS 脚本不属于支持的源码。正则无法可靠区分脚本里的 HTML 字符串，所以先记下
+      // UTS 脚本块的范围，匹配元素时跳过。Applet transformer 用 AST 做同样的事。
+      const utsScriptRanges: Array<[number, number]> = []
+      if (/\.(?:uvue|vue)$/.test(id)) {
+        for (const match of code.original.matchAll(/<script\b[^>]*>/gi)) {
+          if (!/\blang\s*=\s*["']uts["']/i.test(match[0]))
+            continue
+          const end = code.original.toLowerCase().indexOf('</script>', match.index! + match[0].length)
+          if (end >= 0)
+            utsScriptRanges.push([match.index!, end + '</script>'.length])
+        }
+      }
+      const isInsideUtsScript = (pos: number): boolean =>
+        utsScriptRanges.some(([start, end]) => pos >= start && pos < end)
+
       // 回写条件用 code.hasChanged() 而不是“是否发过 overwrite”的标志：若某个改写恰好
       // 产出原文，整文件 overwrite 就成了 no-op 编辑——MagicString 会把全文件记成已编辑
       // chunk 但 hasChanged() 为 false，下游 transformerApplet 按原文偏移 overwrite 就会抛
@@ -157,6 +172,8 @@ export function transformerHover(options: TransformerHoverOptions = {}): SourceC
       const elementMatches = code.original.matchAll(elementRE)
       for (const eleMatch of elementMatches) {
         const start = eleMatch.index!
+        if (isInsideUtsScript(start))
+          continue
         let matchStrTemp = eleMatch[0]
         const attrSeg = eleMatch[1] || ''
         // attrSeg 在完整标签匹配里的偏移：元素正则是 `<\w[\w:.$-]*\s(...)`，第一个空白就是
@@ -270,10 +287,13 @@ export function transformerHover(options: TransformerHoverOptions = {}): SourceC
                 // `hasVariantSeparator` 的顶层冒号检查拒绝带变体限定的 body
                 // （`hover:focus:`、`hover:dark:`）。
                 if (!hasVariantSeparator(body) && (await uno.parseToken(moved))?.[0]) {
-                  // 搬进 hover-class 的值是运行时类名，而 postprocess 生成的 CSS 选择器是
-                  // 别名化形式（`bg-red/50` → `.bg-red_slash_50`）；不别名化的话两侧对不上，
-                  // 按压态样式静默失效。用与 postprocess 同一套字符表/编码，保证别名一致
-                  const alias = encodeNonSpaceLatin(moved.replace(charReplaceReg, encodeAppletChar))
+                  // 搬进 hover-class 的值是运行时类名。
+                  // postprocess 生成的 CSS 选择器是别名形式（`bg-red/50` → `.bg-red_slash_50`）。
+                  // 不别名化时，两侧对不上，按压态样式静默失效。
+                  // 别名使用与 postprocess 相同的字符表和编码。
+                  const alias = options.strict
+                    ? encodeStrictClass(moved)
+                    : encodeNonSpaceLatin(moved.replace(charReplaceReg, encodeAppletChar))
                   if (alias !== moved) {
                     // 注册 别名 -> 原始工具类 的 shortcut，让别名 token 也能生成 CSS
                     // （与 transformerApplet 的做法一致）

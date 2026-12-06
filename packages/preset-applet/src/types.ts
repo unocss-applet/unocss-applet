@@ -46,4 +46,11 @@ export interface PresetAppletOptions {
   wildcardElements?: string[]
 }
 
-export interface TransformerAppletOptions extends Pick<PresetAppletOptions, 'unsupportedChars'> {}
+export interface TransformerAppletOptions extends Pick<PresetAppletOptions, 'unsupportedChars'> {
+  /**
+   * 按白名单编码类名。只保留 `A-Za-z0-9_-`。其余字符编码成 `_<名称>_`。
+   * uni-app-x 蒸汽模式只接受这组字符。黑名单不能穷举所有非法字符。
+   * @default false
+   */
+  strict?: boolean
+}

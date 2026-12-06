@@ -32,6 +32,7 @@
     "@types/node": "catalog:types",
     "@unocss-applet/preset-applet": "workspace:*",
     "@unocss-applet/preset-rem-rpx": "workspace:*",
+    "@unocss-applet/preset-uvue": "workspace:*",
     "@unocss-applet/reset": "workspace:*",
     "@unocss-applet/shared": "workspace:*",
     "@unocss-applet/transformer-attributify": "workspace:*",

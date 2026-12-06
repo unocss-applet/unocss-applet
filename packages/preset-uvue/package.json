@@ -1,0 +1,53 @@
+{
+  "name": "@unocss-applet/preset-uvue",
+  "type": "module",
+  "version": "0.16.3",
+  "description": "The uni-app-x vapor-mode preset for [UnoCSS](https://github.com/unocss/unocss).",
+  "author": "Neil Lee <zguolee@foxmail.com>",
+  "license": "MIT",
+  "homepage": "https://github.com/unocss-applet/unocss-applet/tree/main/packages/preset-uvue#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/unocss-applet/unocss-applet.git",
+    "directory": "packages/preset-uvue"
+  },
+  "bugs": {
+    "url": "https://github.com/unocss-applet/unocss-applet/issues"
+  },
+  "keywords": [
+    "unocss",
+    "unocss-preset",
+    "uni-app",
+    "uni-app-x",
+    "uvue"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./*": "./*"
+  },
+  "main": "./dist/index.mjs",
+  "module": "./dist/index.mjs",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "build-post": "exit 0",
+    "dev": "tsdown --watch",
+    "prepublishOnly": "pnpm run build"
+  },
+  "dependencies": {
+    "@unocss-applet/preset-applet": "workspace:*",
+    "@unocss-applet/transformer-hover": "workspace:*",
+    "@unocss/core": "catalog:unocss",
+    "@unocss/preset-rem-to-px": "catalog:unocss",
+    "@unocss/preset-wind3": "catalog:unocss"
+  }
+}

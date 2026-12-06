@@ -13,6 +13,7 @@ export default defineConfig({
     alias: {
       '@unocss-applet/preset-applet': r('./packages/preset-applet/src'),
       '@unocss-applet/preset-rem-rpx': r('./packages/preset-rem-rpx/src'),
+      '@unocss-applet/preset-uvue': r('./packages/preset-uvue/src'),
       '@unocss-applet/transformer-attributify': r('./packages/transformer-attributify/src'),
       '@unocss-applet/transformer-hover': r('./packages/transformer-hover/src'),
       '@unocss-applet/shared': r('./packages/shared/src'),

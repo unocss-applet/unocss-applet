@@ -3,14 +3,14 @@ import type { TransformerAppletOptions } from './types'
 import { escapeRegExp, escapeSelector } from '@unocss/core'
 import { parse as parseVue } from '@vue/compiler-dom'
 import { parseSync as parseJs } from 'oxc-parser'
-import { encodeAppletChar, encodeNonSpaceLatin, UNSUPPORTED_CHARS } from '../../shared/src'
+import { encodeAppletChar, encodeNonSpaceLatin, encodeStrictClass, UNSUPPORTED_CHARS } from '../../shared/src'
 
 type Span = [number, number]
 
 // 我们能解析结构的文件类型：先用 AST 找出所有能放类名的 span（字符串字面量、
 // 模板字符串的静态部分、class 属性值、模板文本节点），只在这些范围内改写。
 // 其余文件类型回退到旧版整文件正则改写，保证裸片段调用和冷门文件类型不受影响。
-const AST_ID_RE = /\.(?:vue|[cm]?[jt]sx?)$/
+const AST_ID_RE = /\.(?:uvue|vue|[cm]?[jt]sx?)$/
 
 // 这个版本的 oxc-parser，`start`/`end` 偏移就是 UTF-16 code unit（用含非 BMP 字符的
 // fixture 和 MagicString 对过），可以直接用。
@@ -88,7 +88,10 @@ function collectVueSpans(code: string): Span[] {
     switch (node.type) {
       case 1: { // 元素
         const inner = codeTags.has(node.tag)
-        if (opaqueTags.has(node.tag))
+        // UTS 脚本不是类名来源。跳过整个脚本块。
+        const isUtsScript = node.tag === 'script'
+          && node.props.some((prop: { type: number, name: string, value?: { content?: string } | null }) => prop.type === 6 && prop.name === 'lang' && String(prop.value?.content).toLowerCase() === 'uts')
+        if (opaqueTags.has(node.tag) || isUtsScript)
           return
         // hover 属性的值是类名位置：transformerHover 会把 hover: 工具类搬进来，而
         // postprocess 生成的选择器是别名化形式（.bg-red_a_50），值不改写的话运行时
@@ -166,7 +169,7 @@ function collectVueSpans(code: string): Span[] {
  * 配套的 postprocess 在 `presetApplet` 里把生成的 CSS selector 改写成一致的形式，
  * 两边闭环。只处理源码里的裸工具类 token —— attributify 由 `transformerAttributify` 负责。
  *
- * 改写为什么是安全的：对认识的文件类型（.vue、.js/.ts/.jsx/.tsx），先解析代码
+ * 改写为什么是安全的：对认识的文件类型（.uvue、.vue、.js/.ts/.jsx/.tsx），先解析代码
  * （Vue 模板编译器 / oxc），工具类只有落在能放类名的 span 里才会被改写 —— 字符串字面量、
  * 模板字符串的静态部分、class 属性值、模板文本节点。可执行代码（`m[1]` 这类数组下标、
  * 计算属性 key、注释、正则字面量、插值表达式）永远匹配不上，日常 JS 不会被动到（#114）。
@@ -179,8 +182,13 @@ export function transformerApplet(options: TransformerAppletOptions = {}): Sourc
     ...(options.unsupportedChars ?? []),
   ]
   const escapedUnsupportedChars = unsupportedChars.map(char => escapeSelector(char))
-  const charTestReg = new RegExp(`[${escapedUnsupportedChars.join('')}]`)
-  const charReplaceReg = new RegExp(`[${escapedUnsupportedChars.join('')}]`, 'g')
+  // strict 用白名单：uni-app-x 只接受 A-Za-z0-9_-，黑名单永远可能漏字符。
+  const charTestReg = options.strict
+    ? /[^\w-]/u
+    : new RegExp(`[${escapedUnsupportedChars.join('')}]`)
+  const charReplaceReg = options.strict
+    ? /[^\w-]/gu
+    : new RegExp(`[${escapedUnsupportedChars.join('')}]`, 'g')
   // 匹配负值工具类开头的 `-`（比如 `-ml-1.5`）；在生成别名前先去掉，避免这个减号被当成
   // 不支持字符改写成 `_a_`。
   const negativeReplaceReg = /^-+/
@@ -192,6 +200,11 @@ export function transformerApplet(options: TransformerAppletOptions = {}): Sourc
     name: 'transformer-applet',
     enforce: 'pre',
     async transform(s, id, ctx) {
+      // 不支持 UTS。`.uts` 文件没有 AST 分支。它会落到整文件正则。
+      // 直接跳过，避免改坏原生代码。
+      if (/\.uts(?:$|\?)/.test(id))
+        return
+
       const { uno, tokens } = ctx
       // 前面的 pre transformer（transformerHover / transformerAttributify）改写过的文件，
       // 源码已经被整文件 overwrite 一次；此时不能再用 s.original 上的偏移做 slice/overwrite
@@ -225,7 +238,7 @@ export function transformerApplet(options: TransformerAppletOptions = {}): Sourc
       const spans = AST_ID_RE.test(id)
         ? (() => {
             try {
-              return id.endsWith('.vue')
+              return /\.(?:uvue|vue)$/.test(id)
                 ? collectVueSpans(source)
                 : collectJsSpans(source, id)
             }
@@ -252,8 +265,9 @@ export function transformerApplet(options: TransformerAppletOptions = {}): Sourc
       }
 
       for (let replace of replacements) {
-        let replaced = replace.replace(charReplaceReg, encodeAppletChar)
-        replaced = encodeNonSpaceLatin(replaced)
+        let replaced = options.strict
+          ? encodeStrictClass(replace)
+          : encodeNonSpaceLatin(replace.replace(charReplaceReg, encodeAppletChar))
 
         // 解析一次原始工具类，读出它的 layer，别名 shortcut 就能保留分层
         // （`utilities` vs `shortcuts`），保证 CSS 顺序正确

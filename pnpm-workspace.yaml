@@ -133,6 +133,7 @@ catalogs:
     '@unocss/preset-attributify': ~66.13.0
     '@unocss/preset-icons': ~66.13.0
     '@unocss/preset-mini': ~66.13.0
+    '@unocss/preset-rem-to-px': ~66.13.0
     '@unocss/preset-wind3': ~66.13.0
     '@unocss/preset-wind4': ~66.13.0
     # 精确钉死：patchedDependencies 绑定版本号，波浪号范围内的升级会导致

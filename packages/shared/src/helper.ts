@@ -41,6 +41,18 @@ export function encodeAppletChar(char: string): string {
 }
 
 /**
+ * 按 uni-app-x 的类名白名单编码：只保留 `A-Za-z0-9_-`，其余字符都编码。
+ * @param value - 要编码的字符串
+ * @returns 编码后的字符串
+ */
+export function encodeStrictClass(value: string): string {
+  let output = ''
+  for (const char of value)
+    output += /^[\w-]$/.test(char) ? char : encodeAppletChar(char)
+  return output
+}
+
+/**
  * 把非空格的非 ASCII 字符编码成字符码
  * @param str - 要编码的字符串
  * @example

@@ -19,6 +19,7 @@
 
 - [unocss-applet](https://github.com/unocss-applet/unocss-applet/tree/main/packages/unocss-applet) - 主包，包含所有预设和插件。
 - [@unocss-applet/preset-applet](https://github.com/unocss-applet/unocss-applet/tree/main/packages/preset-applet) - 默认预设，包裹 `@unocss/preset-wind3`（默认）/ `@unocss/preset-wind4`。
+- [@unocss-applet/preset-uvue](https://github.com/unocss-applet/unocss-applet/tree/main/packages/preset-uvue) - uni-app-x 蒸汽模式（App 平台）预设，只输出 App 能编译的 CSS。
 - [@unocss-applet/preset-rem-rpx](https://github.com/unocss-applet/unocss-applet/tree/main/packages/preset-rem-rpx) - 转换rem <=> rpx的工具。
 - [@unocss-applet/transformer-attributify](https://github.com/unocss-applet/unocss-applet/tree/main/packages/transformer-attributify) - 为小程序启用 Attributify 模式。
 - [@unocss-applet/transformer-hover](https://github.com/unocss-applet/unocss-applet/tree/main/packages/transformer-hover) - 把 `hover:` 工具类改写到原生 `hover-class` 属性。
@@ -88,6 +89,23 @@ export default defineConfig({
 ```
 
 <br></details>
+
+### uni-app-x 蒸汽模式（App）
+
+uni-app-x App 使用 `presetUvue`，不要用 `presetApplet`。它只输出 App 能编译的 CSS：
+
+```ts
+import { defineConfig } from 'unocss'
+import { presetUvue } from 'unocss-applet'
+
+export default defineConfig({
+  presets: [
+    presetUvue(),
+  ],
+})
+```
+
+完整说明见 [`@unocss-applet/preset-uvue`](../preset-uvue)。
 
 ### 平台配置
 

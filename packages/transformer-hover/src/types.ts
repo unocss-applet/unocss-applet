@@ -15,4 +15,12 @@ export interface TransformerHoverOptions {
    * @default 'class'（Vue）/ 'className'（JSX）
    */
   classAttributeName?: string
+
+  /**
+   * 按 uni-app-x 白名单编码别名。只保留 `A-Za-z0-9_-`。
+   * 默认使用小程序黑名单。默认行为不变。
+   *
+   * @default false
+   */
+  strict?: boolean
 }

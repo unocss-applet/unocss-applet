@@ -48,6 +48,7 @@
   "dependencies": {
     "@unocss-applet/preset-applet": "workspace:*",
     "@unocss-applet/preset-rem-rpx": "workspace:*",
+    "@unocss-applet/preset-uvue": "workspace:*",
     "@unocss-applet/transformer-attributify": "workspace:*",
     "@unocss-applet/transformer-hover": "workspace:*"
   }
