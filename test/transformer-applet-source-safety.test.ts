@@ -26,7 +26,12 @@ async function transform(
   unoConfig: UserConfig = {},
   presetOptions = {},
 ) {
-  const uno = await createGenerator({ ...unoConfig, presets: [presetApplet(presetOptions)] })
+  const uno = await createGenerator({
+    ...unoConfig,
+    presets: [
+      presetApplet(presetOptions),
+    ],
+  })
   const s = new MagicString(code)
   await transformerApplet().transform(s, id, {
     tokens: new Set<string>(),
@@ -271,7 +276,11 @@ describe('transformer-applet: UnoCSS capability boundary', () => {
 
 describe('transformer-applet: css round-trip', () => {
   it('aliased source resolves to the same CSS as the original classes', async () => {
-    const uno = await createGenerator({ presets: [presetApplet()] })
+    const uno = await createGenerator({
+      presets: [
+        presetApplet(),
+      ],
+    })
     const code = '<view class="w-[200rpx] p-2.5 bg-[#07c160] dark:hover:bg-red/50 !font-bold -ml-1.5" />'
     const cssBefore = (await uno.generate(code, { preflights: false })).css
 
@@ -848,9 +857,19 @@ describe('transformer-applet: coexists with transformerHover on one MagicString'
   // 编辑区间 slice 会抛错，吞掉的话整页工具类静默漏改）。applet 改为基于当前内容
   // 重新解析匹配，最后同样一次整文件 overwrite 回写。
   it('hover-only: token moved into hover-class, no crash', async () => {
-    const uno = await createGenerator({ presets: [presetApplet()], transformers: [transformerHover()] })
+    const uno = await createGenerator({
+      presets: [
+        presetApplet(),
+      ],
+      transformers: [
+        transformerHover(),
+      ],
+    })
     const s = new MagicString(`<view class="hover:bg-red/50" />`)
-    const ctx = { tokens: new Set(), uno } as UnocssPluginContext
+    const ctx = {
+      tokens: new Set(),
+      uno,
+    } as UnocssPluginContext
     for (const t of uno.config.transformers ?? [])
       await t.transform(s, 'x.vue', ctx)
     expect(s.toString()).toBe(`<view hover-class="bg-red_slash_50"/>`)
@@ -859,9 +878,19 @@ describe('transformer-applet: coexists with transformerHover on one MagicString'
   // Finding 1 的核心场景：hover 改写过的文件里还有别的需要别名化的工具类，
   // applet 必须继续处理（之前基于 s.original 匹配会静默全部跳过）
   it('hover + remaining utility: both are handled', async () => {
-    const uno = await createGenerator({ presets: [presetApplet()], transformers: [transformerHover()] })
+    const uno = await createGenerator({
+      presets: [
+        presetApplet(),
+      ],
+      transformers: [
+        transformerHover(),
+      ],
+    })
     const s = new MagicString(`<view class="hover:bg-red p-2.5" />`)
-    const ctx = { tokens: new Set(), uno } as UnocssPluginContext
+    const ctx = {
+      tokens: new Set(),
+      uno,
+    } as UnocssPluginContext
     for (const t of uno.config.transformers ?? [])
       await t.transform(s, 'x.vue', ctx)
     expect(s.toString()).toBe(`<view class="p-2_dot_5" hover-class="bg-red"/>`)
@@ -869,9 +898,19 @@ describe('transformer-applet: coexists with transformerHover on one MagicString'
 
   // 没有不支持字符时 hover 照常搬移、applet 无事可做，确认无回归
   it('hover-only without unsupported chars: no applet edits', async () => {
-    const uno = await createGenerator({ presets: [presetApplet()], transformers: [transformerHover()] })
+    const uno = await createGenerator({
+      presets: [
+        presetApplet(),
+      ],
+      transformers: [
+        transformerHover(),
+      ],
+    })
     const s = new MagicString(`<view class="hover:bg-red-500" />`)
-    const ctx = { tokens: new Set(), uno } as UnocssPluginContext
+    const ctx = {
+      tokens: new Set(),
+      uno,
+    } as UnocssPluginContext
     for (const t of uno.config.transformers ?? [])
       await t.transform(s, 'x.vue', ctx)
     expect(s.toString()).toBe(`<view hover-class="bg-red-500"/>`)
@@ -923,11 +962,18 @@ describe('transformer-applet: 非类名内容不改写', () => {
 describe('transformer-applet: 非 ASCII 类名闭环', () => {
   it('主题色的中文名在源码和 CSS 里使用同一个别名', async () => {
     const uno = await createGenerator({
-      presets: [presetApplet()],
-      theme: { colors: { 红色: '#ff0000' } },
+      presets: [
+        presetApplet(),
+      ],
+      theme: {
+        colors: { 红色: '#ff0000' },
+      },
     })
     const s = new MagicString('<view class="bg-红色" />')
-    await transformerApplet().transform(s, 'src/foo.vue', { uno, tokens: new Set() } as UnocssPluginContext)
+    await transformerApplet().transform(s, 'src/foo.vue', {
+      uno,
+      tokens: new Set(),
+    } as UnocssPluginContext)
     expect(s.toString()).toBe('<view class="bg-32418z33394" />')
     const { css } = await uno.generate(s.toString(), { preflights: false })
     expect(css).toContain('.bg-32418z33394')
@@ -936,7 +982,9 @@ describe('transformer-applet: 非 ASCII 类名闭环', () => {
 
   it('中文 shortcut 的 dark 选择器也编码', async () => {
     const uno = await createGenerator({
-      presets: [presetApplet()],
+      presets: [
+        presetApplet(),
+      ],
       shortcuts: { '某-bg': 'bg-black dark:bg-white' },
     })
     const { css } = await uno.generate('某-bg', { preflights: false })
@@ -948,11 +996,18 @@ describe('transformer-applet: 非 ASCII 类名闭环', () => {
 
 describe('transformer-applet: shortcut 不重复注册', () => {
   it('同一个别名重复 transform 只注册一次', async () => {
-    const uno = await createGenerator({ presets: [presetApplet()] })
+    const uno = await createGenerator({
+      presets: [
+        presetApplet(),
+      ],
+    })
     const transformer = transformerApplet()
     const run = async (): Promise<void> => {
       const s = new MagicString('<view class="p-2.5" />')
-      await transformer.transform(s, 'src/foo.vue', { uno, tokens: new Set() } as UnocssPluginContext)
+      await transformer.transform(s, 'src/foo.vue', {
+        uno,
+        tokens: new Set(),
+      } as UnocssPluginContext)
     }
     await run()
     const aliasEntries = (): number => uno.config.shortcuts.filter(entry => entry[0] === 'p-2_dot_5').length

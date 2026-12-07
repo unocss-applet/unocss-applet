@@ -92,12 +92,24 @@ describe('preset-applet-wind3', () => {
   })
 
   it('上游 preflight 的 on-demand 与 variablePrefix 仍然生效', async () => {
-    const onDemand = await createGenerator({ presets: [presetApplet({ presetOptions: { preflight: 'on-demand' } })] })
+    const onDemand = await createGenerator({
+      presets: [
+        presetApplet({
+          presetOptions: { preflight: 'on-demand' },
+        }),
+      ],
+    })
     const { css: onDemandCss } = await onDemand.generate('translate-x-4', { preflights: true })
     expect(onDemandCss).toContain('--un-translate-x')
     expect(onDemandCss).not.toContain('--un-ring-offset-shadow')
 
-    const prefixed = await createGenerator({ presets: [presetApplet({ presetOptions: { variablePrefix: 'ua-' } })] })
+    const prefixed = await createGenerator({
+      presets: [
+        presetApplet({
+          presetOptions: { variablePrefix: 'ua-' },
+        }),
+      ],
+    })
     const { css: prefixedCss } = await prefixed.generate('translate-x-4', { preflights: true })
     expect(prefixedCss).toContain('--ua-translate-x')
     expect(prefixedCss).not.toContain('--un-translate-x')
@@ -115,8 +127,12 @@ describe('preset-applet-wind3', () => {
 
   it('自动注册的 transformer 不重复', async () => {
     const generated = await createGenerator({
-      presets: [presetApplet()],
-      transformers: [transformerApplet()],
+      presets: [
+        presetApplet(),
+      ],
+      transformers: [
+        transformerApplet(),
+      ],
     })
     expect(generated.config.transformers?.filter(transformer => transformer.name === 'transformer-applet')).toHaveLength(1)
   })

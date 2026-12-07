@@ -11,10 +11,15 @@ async function transform(code: string, transformer: SourceCodeTransformer, id: s
   const s = new MagicString(code)
 
   const uno = await createGenerator({
-    presets: [presetWind3()],
+    presets: [
+      presetWind3(),
+    ],
     transformers: [transformer],
   })
-  await transformer.transform(s, id, { uno, tokens: new Set() } as any)
+  await transformer.transform(s, id, {
+    uno,
+    tokens: new Set(),
+  } as any)
   return s.toString()
 }
 
@@ -311,10 +316,21 @@ describe('transformer-hover: alias closed loop with presetApplet postprocess', (
   // 所以这里直接用 presetApplet 走完整管线断言源码与 CSS 一致
   it('hover-class alias matches generated CSS selector', async () => {
     const { presetApplet } = await import('@unocss-applet/preset-applet')
-    const uno = await createGenerator({ presets: [presetApplet()], transformers: [transformerHover()] })
+    const uno = await createGenerator({
+      presets: [
+        presetApplet(),
+      ],
+      transformers: [
+        transformerHover(),
+      ],
+    })
     const s = new MagicString('<div class="hover:bg-red/50"/>')
-    for (const t of uno.config.transformers ?? [])
-      await t.transform(s, 'foo.vue', { uno, tokens: new Set() } as any)
+    for (const t of uno.config.transformers ?? []) {
+      await t.transform(s, 'foo.vue', {
+        uno,
+        tokens: new Set(),
+      } as any)
+    }
     expect(s.toString()).toBe('<div hover-class="bg-red_slash_50"/>')
     const { css } = await uno.generate(s.toString(), { preflights: false })
     expect(css).toContain('.bg-red_slash_50{')
@@ -323,11 +339,18 @@ describe('transformer-hover: alias closed loop with presetApplet postprocess', (
 
 describe('transformer-hover: shortcut 去重', () => {
   it('同一个别名重复 transform 只注册一次', async () => {
-    const uno = await createGenerator({ presets: [presetWind3()] })
+    const uno = await createGenerator({
+      presets: [
+        presetWind3(),
+      ],
+    })
     const transformer = transformerHover()
     const run = async (): Promise<void> => {
       const s = new MagicString('<view class="hover:bg-red/50" />')
-      await transformer.transform(s, 'a.vue', { uno, tokens: new Set() } as any)
+      await transformer.transform(s, 'a.vue', {
+        uno,
+        tokens: new Set(),
+      } as any)
     }
     await run()
     expect(uno.config.shortcuts.filter(entry => entry[0] === 'bg-red_slash_50')).toHaveLength(1)

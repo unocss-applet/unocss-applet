@@ -27,7 +27,10 @@ async function transform(code: string, transformer: SourceCodeTransformer, id: s
       transformer,
     ],
   })
-  await transformer.transform(s, id, { uno, tokens: new Set() } as any)
+  await transformer.transform(s, id, {
+    uno,
+    tokens: new Set(),
+  } as any)
   return s.toString()
 }
 
@@ -72,7 +75,9 @@ describe('transformer-attributify', async () => {
   )
 
   it('basic', async () => {
-    const transformer = transformerAttributify({ ignoreAttributes: ['block'] })
+    const transformer = transformerAttributify({
+      ignoreAttributes: ['block'],
+    })
     const result = await transform(content.toString(), transformer, 'foo.vue')
     await expect(result).toMatchFileSnapshot('./fixtures/output/attributify.vue')
   })
@@ -90,7 +95,9 @@ describe('transformer-attributify (jsx)', async () => {
   )
 
   it('basic', async () => {
-    const transformer = transformerAttributify({ ignoreAttributes: ['block'] })
+    const transformer = transformerAttributify({
+      ignoreAttributes: ['block'],
+    })
     const result = await transform(content.toString(), transformer, 'foo.tsx')
     await expect(result).toMatchFileSnapshot('./fixtures/output/attributify.tsx')
   })
@@ -482,11 +489,17 @@ describe('transformer-attributify: no-op edit must not mark MagicString edited',
     const code = `<button\n    class="box-border items-center justify-center rounded text-center inline-flex gap-2 m-0"\n    :hover-class="disabled ? '' : '!before:op10'"\n  >\n    <slot />\n  </button>\n`
     const transformer = transformerAttributify()
     const uno = await createGenerator({
-      presets: [presetWind3(), presetAttributify()],
+      presets: [
+        presetWind3(),
+        presetAttributify(),
+      ],
       transformers: [transformer],
     })
     const s = new MagicString(code)
-    await transformer.transform(s, 'x.vue', { uno, tokens: new Set() } as any)
+    await transformer.transform(s, 'x.vue', {
+      uno,
+      tokens: new Set(),
+    } as any)
 
     expect(s.toString()).toBe(code) // 无实质改动
     expect(s.hasChanged()).toBe(false)

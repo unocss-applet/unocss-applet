@@ -60,7 +60,9 @@ export function presetUvue(options: PresetUvueOptions = {}): Preset<object> {
   const wind3 = presetWind3(wind3Options)
   const rem = remToPx === false
     ? undefined
-    : presetRemToPx(typeof remToPx === 'object' ? remToPx : {})
+    : presetRemToPx(typeof remToPx === 'object'
+        ? remToPx
+        : {})
 
   // preflight 里的颜色也要规范化。
   const preflights = normalizeColors
@@ -68,7 +70,9 @@ export function presetUvue(options: PresetUvueOptions = {}): Preset<object> {
         ...preflight,
         getCSS: async (...args: Parameters<typeof preflight.getCSS>) => {
           const css = await preflight.getCSS(...args)
-          return css == null ? css : normalizeColorSyntax(css)
+          return css == null
+            ? css
+            : normalizeColorSyntax(css)
         },
       }))
     : wind3.preflights
@@ -77,7 +81,9 @@ export function presetUvue(options: PresetUvueOptions = {}): Preset<object> {
   const uvuePostprocess = (util: UtilObject): UtilObject | UtilObject[] => {
     if (!isValidUvueSelector(util.selector) || !isValidUvueParent(util.parent)) {
       if (warnUnsupported) {
-        const selector = `${util.selector}${util.parent ? ` ${util.parent}` : ''}`
+        const selector = `${util.selector}${util.parent
+          ? ` ${util.parent}`
+          : ''}`
         if (!warned.has(selector)) {
           warned.add(selector)
           console.warn(`[unocss-preset-uvue] 丢弃不支持的选择器：${selector}。uni-app-x App 只支持 class 选择器和 prefers-color-scheme 媒体查询。`)

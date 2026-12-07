@@ -60,20 +60,20 @@ allowBuilds:
 
 catalogs:
   eslint:
-    '@antfu/eslint-config': ^9.5.1
-    eslint: ^10.10.0
+    '@antfu/eslint-config': ^10.0.0
+    eslint: ^10.16.0
   icons:
-    '@iconify-json/carbon': ^1.2.26
-    '@iconify-json/tabler': ^1.2.38
+    '@iconify-json/carbon': ^1.2.30
+    '@iconify-json/tabler': ^1.2.49
   react:
-    '@types/react': ^18.3.31
+    '@types/react': ^18.3.32
     react: ^18.3.1
     react-dom: ^18.3.1
   taro:
-    '@babel/core': ^7.29.7
-    '@babel/plugin-transform-class-properties': ^7.29.7
-    '@babel/preset-react': ^7.29.7
-    '@babel/runtime': ^7.29.7
+    '@babel/core': ^7.29.17
+    '@babel/plugin-transform-class-properties': ^7.29.17
+    '@babel/preset-react': ^7.29.17
+    '@babel/runtime': ^7.29.17
     '@pmmmwh/react-refresh-webpack-plugin': ^0.6.3
     '@tarojs/cli': 4.2.1
     '@tarojs/components': 4.2.1
@@ -99,7 +99,7 @@ catalogs:
     tsconfig-paths-webpack-plugin: ^4.2.0
     webpack: 5.91.0
   types:
-    '@types/node': ^26.5.0
+    '@types/node': ^26.6.11
   typescript:
     typescript: ^6.0.3
   uni-app:
@@ -123,11 +123,11 @@ catalogs:
     '@dcloudio/uni-quickapp-webview': 3.0.0-5020420260813003
     '@dcloudio/uni-stacktracey': 3.0.0-5020420260813003
     '@dcloudio/vite-plugin-uni': 3.0.0-5020420260813003
-    '@uni-helper/plugin-uni': ^0.1.0
+    '@uni-helper/plugin-uni': ^0.1.2
     '@vue/runtime-core': ~3.4.38
     vue: ~3.4.38
     vue-i18n: ^9.0.0
-    vue-tsc: ^3.3.11
+    vue-tsc: ^3.4.0
   unocss:
     '@unocss/core': ~66.14.0
     '@unocss/eslint-config': ~66.14.0
@@ -144,12 +144,12 @@ catalogs:
     '@unocss/webpack': 66.14.0
     unocss: ~66.14.0
   utils:
-    '@vue/compiler-dom': ~3.5.42
+    '@vue/compiler-dom': ~3.5.47
     bumpp: ^12.3.0
-    concurrently: ^10.0.5
-    magic-string: ^1.2.3
-    oxc-parser: ^0.149.0
-    tsdown: ^0.23.0
+    concurrently: ^10.1.0
+    magic-string: ^1.4.5
+    oxc-parser: ^0.161.0
+    tsdown: ^0.23.8
   vite:
     vite: ^5.4.21
     vitest: ^3.2.7

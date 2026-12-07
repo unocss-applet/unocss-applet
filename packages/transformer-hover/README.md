@@ -26,7 +26,11 @@ const isApplet = process.env.UNI_PLATFORM?.startsWith('mp-') ?? false
 
 export default defineConfig({
   transformers: [
-    ...(isApplet ? [transformerHover()] : []),
+    ...(isApplet
+      ? [
+          transformerHover()
+        ]
+      : []),
   ],
 })
 ```
@@ -41,7 +45,11 @@ const isApplet = process.env.TARO_ENV !== 'h5'
 
 export default defineConfig({
   transformers: [
-    ...(isApplet ? [transformerHover()] : []),
+    ...(isApplet
+      ? [
+          transformerHover()
+        ]
+      : []),
   ],
 })
 ```

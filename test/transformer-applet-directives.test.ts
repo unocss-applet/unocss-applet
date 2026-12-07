@@ -12,8 +12,14 @@ import { describe, expect, it } from 'vitest'
 // @see https://github.com/unocss-applet/unocss-applet/issues/106
 describe('transformer-applet x transformer-directives', () => {
   const uno = createGenerator({
-    presets: [presetApplet({ presetOptions: { dark: 'media' } })],
-    transformers: [transformerDirectives()],
+    presets: [
+      presetApplet({
+        presetOptions: { dark: 'media' },
+      }),
+    ],
+    transformers: [
+      transformerDirectives(),
+    ],
   })
   const applet = transformerApplet()
 
@@ -23,10 +29,16 @@ describe('transformer-applet x transformer-directives', () => {
   async function run(code: string) {
     const u = await uno
     const s = new MagicString(code)
-    const ctx = { tokens: new Set<string>(), uno: u } as UnocssPluginContext
+    const ctx = {
+      tokens: new Set<string>(),
+      uno: u,
+    } as UnocssPluginContext
     await applet.transform(s, 'foo.css', ctx)
     const { css } = await u.generate(s.toString(), { preflights: false })
-    return { source: s.toString(), css }
+    return {
+      source: s.toString(),
+      css,
+    }
   }
 
   // #106：issue 第三张截图里的 `@apply !font-bold` 控制台报错，来自 applet transformer

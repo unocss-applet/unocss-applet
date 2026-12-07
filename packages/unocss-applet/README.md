@@ -67,7 +67,9 @@ const transformers: SourceCodeTransformer[] = []
 if (isApplet) {
   presets.push(presetApplet())
   presets.push(presetRemRpx())
-  transformers.push(transformerAttributify({ ignoreAttributes: ['block'] }))
+  transformers.push(transformerAttributify({
+    ignoreAttributes: ['block']
+  }))
   transformers.push(transformerHover())
 }
 else {
@@ -158,7 +160,9 @@ import { createSwcRegister, getModuleDefaultExport } from '@tarojs/helper'
 
 export default async () => {
   createSwcRegister({
-    only: [filePath => filePath.includes('@unocss')],
+    only: [
+      filePath => filePath.includes('@unocss')
+    ],
   })
   const UnoCSS = getModuleDefaultExport(await import('@unocss/webpack'))
   return {

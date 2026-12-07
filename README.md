@@ -52,8 +52,14 @@ import {
 } from 'unocss-applet'
 
 export default defineConfig({
-  presets: [presetApplet(), presetRemRpx()],
-  transformers: [transformerAttributify(), transformerHover()],
+  presets: [
+    presetApplet(),
+    presetRemRpx()
+  ],
+  transformers: [
+    transformerAttributify(),
+    transformerHover()
+  ],
 })
 ```
 

@@ -351,7 +351,11 @@ export function transformerApplet(options: TransformerAppletOptions = {}): Sourc
         // 注册 别名 -> 原始工具类 的 shortcut；`tokens.add` 让 UnoCSS 把别名当作已知 token。
         // 同一个别名只注册一次，避免开发态每次保存都追加一条。
         if (!shortcuts.has(alias)) {
-          uno.config.shortcuts.push([alias, name, { layer: util[0]?.[4]?.layer }])
+          uno.config.shortcuts.push([
+            alias,
+            name,
+            { layer: util[0]?.[4]?.layer },
+          ])
           shortcuts.add(alias)
         }
         tokens.add(alias)
@@ -393,7 +397,9 @@ export function transformerApplet(options: TransformerAppletOptions = {}): Sourc
         return cached
       }
 
-      const names = [...aliases.keys()]
+      const names = [
+        ...aliases.keys(),
+      ]
       const boundaryReg = names.length
         // 前后瞻防止部分匹配（`p-2.5` 匹配进 `p-2.55`）。匹配到的 `name` 已经去掉开头 `-`，
         // 所以 `-ml-1.5` 只改 `ml-1.5` 部分，源码里的负号原样保留。
@@ -420,7 +426,11 @@ export function transformerApplet(options: TransformerAppletOptions = {}): Sourc
           else if (isInsideComment(start, end)) {
             continue
           }
-          edits.push({ start, end, replacement: aliases.get(token)! })
+          edits.push({
+            start,
+            end,
+            replacement: aliases.get(token)!,
+          })
         }
       }
 

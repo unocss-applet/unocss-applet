@@ -13,12 +13,20 @@ export * from './types'
 
 export function presetApplet(options: PresetAppletOptions = {}): Preset<object> {
   options.preset = options.preset ?? 'wind3'
-  const unsupportedChars = [...UNSUPPORTED_CHARS, ...(options.unsupportedChars ?? [])]
+  const unsupportedChars = [
+    ...UNSUPPORTED_CHARS,
+    ...(options.unsupportedChars ?? []),
+  ]
   // postprocess 拿到的 selector 已被 UnoCSS 转义一次，例如 `.` 变成 `\.`。
   // 构建匹配正则时要再转义一次。
   // 只转义一次时，正则匹配到的是字面反斜杠，不是原始字符。
-  const escapedChars = new Map(unsupportedChars.map(char => [escapeSelector(char), encodeAppletChar(char)]))
-  const escapedUnsupportedChars = [...escapedChars.keys()].map(char => escapeSelector(char))
+  const escapedChars = new Map(unsupportedChars.map(char => [
+    escapeSelector(char),
+    encodeAppletChar(char),
+  ]))
+  const escapedUnsupportedChars = [
+    ...escapedChars.keys(),
+  ].map(char => escapeSelector(char))
   const charTestReg = new RegExp(`${escapedUnsupportedChars.join('|')}`)
   const charReplaceReg = new RegExp(charTestReg, 'g')
 
@@ -36,7 +44,9 @@ export function presetApplet(options: PresetAppletOptions = {}): Preset<object> 
   // pop() 依赖 questionMark 是数组最后一项。上游追加规则时 pop() 会漏删，#108 会回来。
   // @see https://github.com/unocss/unocss/blob/main/packages-presets/preset-mini/src/_rules/question-mark.ts
   const isQuestionMarkRule = (rule: unknown): boolean => {
-    const pattern = Array.isArray(rule) ? rule[0] : rule
+    const pattern = Array.isArray(rule)
+      ? rule[0]
+      : rule
     return pattern instanceof RegExp && pattern.source === '^(where|\\?)$'
   }
 
@@ -87,7 +97,9 @@ export function presetApplet(options: PresetAppletOptions = {}): Preset<object> 
           ? { property: false }
           : {
               property: {
-                ...(typeof userProperty === 'object' ? userProperty : {}),
+                ...(typeof userProperty === 'object'
+                  ? userProperty
+                  : {}),
                 selector: ':not(not), ::before, ::after, ::backdrop',
               },
             }),

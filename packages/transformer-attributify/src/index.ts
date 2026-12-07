@@ -32,7 +32,12 @@ export * from './types'
  *   把工具类挪进字面量 `className="..."` 就能避开。
  */
 // 标记扫描由 `shared/src/markup.ts` 实现。契约见该文件。
-const defaultIgnoreAttributes = ['placeholder', 'setup', 'lang', 'scoped']
+const defaultIgnoreAttributes = [
+  'placeholder',
+  'setup',
+  'lang',
+  'scoped',
+]
 
 export function transformerAttributify(options: TransformerAttributifyOptions = {}): SourceCodeTransformer {
   const ignoreAttributes = options?.ignoreAttributes ?? defaultIgnoreAttributes
@@ -155,7 +160,9 @@ export function transformerAttributify(options: TransformerAttributifyOptions = 
           // 用途二：计算动态 class 改写的属性结束 span。
           // 无条件计算。动态 class 的 span 在未重提取时也需要它。
           // 例：不带空白的 `{c}`，或 `=` 两侧有空格的 `className = {c}`。
-          const contentOffset = content ? matchStr.indexOf(content) : -1
+          const contentOffset = content
+            ? matchStr.indexOf(content)
+            : -1
 
           // JSX 值绑定 `attr={expr}`。
           // attributeRE 的 `\S+` 会在花括号内的第一个空白处截断。
@@ -188,7 +195,9 @@ export function transformerAttributify(options: TransformerAttributifyOptions = 
           if (isJsxDynamicValue && !['class', 'className'].includes(name))
             continue
 
-          const nonPrefixed = name.startsWith(prefix) ? name.slice(prefix.length) : name
+          const nonPrefixed = name.startsWith(prefix)
+            ? name.slice(prefix.length)
+            : name
           if (!ignoreAttributes.includes(nonPrefixed)) {
             if (!content) {
               // 无值属性，如 `<div mt-2 />` -> class `mt-2`
@@ -323,7 +332,9 @@ export function transformerAttributify(options: TransformerAttributifyOptions = 
             const insertPos = matchStrTemp.length - (selfClosing ? 2 : 1)
             // 插入点前已有空格时不再加前导空格。
             // 折叠 pass 在标签名和闭合 `>` 之间保留单个空格。再加一个会得到 `<div  class=`。
-            const sep = matchStrTemp[insertPos - 1] === ' ' ? '' : ' '
+            const sep = matchStrTemp[insertPos - 1] === ' '
+              ? ''
+              : ' '
             matchStrTemp = `${matchStrTemp.slice(0, insertPos)}${sep}${classAttr}="${attrSelectors.join(' ')}"${matchStrTemp.slice(insertPos)}`
           }
 

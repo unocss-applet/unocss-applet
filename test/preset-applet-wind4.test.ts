@@ -803,7 +803,9 @@ describe('preset-applet-wind4', () => {
       presets: [
         presetApplet({
           preset: 'wind4',
-          presetOptions: { preflights: { reset: false } },
+          presetOptions: {
+            preflights: { reset: false },
+          },
           unsupportedChars: ['~', ' '],
         }),
       ],
@@ -825,7 +827,9 @@ describe('preset-applet-wind4', () => {
       presets: [
         presetApplet({
           preset: 'wind4',
-          presetOptions: { preflights: { reset: false } },
+          presetOptions: {
+            preflights: { reset: false },
+          },
           unsupportedChars: ['~', ' '],
         }),
       ],
@@ -851,7 +855,9 @@ describe('preset-applet-wind4', () => {
       presets: [
         presetApplet({
           preset: 'wind4',
-          presetOptions: { preflights: { reset: false } },
+          presetOptions: {
+            preflights: { reset: false },
+          },
           unsupportedChars: ['~', ' '],
         }),
       ],
@@ -880,7 +886,10 @@ describe('preset-applet-wind4', () => {
       presets: [
         presetApplet({
           preset: 'wind4',
-          presetOptions: { important: true, preflights: { reset: false } },
+          presetOptions: {
+            important: true,
+            preflights: { reset: false },
+          },
         }),
       ],
     })
@@ -891,7 +900,10 @@ describe('preset-applet-wind4', () => {
       presets: [
         presetApplet({
           preset: 'wind4',
-          presetOptions: { variablePrefix: 'ua-', preflights: { reset: false } },
+          presetOptions: {
+            variablePrefix: 'ua-',
+            preflights: { reset: false },
+          },
         }),
       ],
     })

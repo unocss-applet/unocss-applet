@@ -10,7 +10,10 @@ import { presetExtras, targets, targets2, targetsWithThemes } from './assets/pre
 
 // 测试只读 `uno` 和 `tokens` 两个字段；其余字段由真实构建插件提供。
 function pluginContext(uno: UnocssPluginContext['uno']): UnocssPluginContext {
-  return { uno, tokens: new Set<string>() } as unknown as UnocssPluginContext
+  return {
+    uno,
+    tokens: new Set<string>(),
+  } as unknown as UnocssPluginContext
 }
 
 const supportedTokens = [
@@ -57,7 +60,9 @@ function ruleSelectors(css: string): string[] {
       const insideKeyframes = atRules.some(rule => rule.startsWith('@keyframes'))
       if (head && !head.startsWith('@') && !insideKeyframes)
         selectors.push(head)
-      atRules.push(head.startsWith('@') ? head : '')
+      atRules.push(head.startsWith('@')
+        ? head
+        : '')
       start = i + 1
     }
     else if (source[i] === '}') {
@@ -73,11 +78,16 @@ const ENCODED_SELECTOR_PART = /^(?:page|(?:\.[\w-]+)+)$/
 describe('preset-uvue', () => {
   it('keeps only App-safe selectors', async () => {
     const uno = await createGenerator({
-      presets: [presetUvue({ warnUnsupported: false })],
+      presets: [
+        presetUvue({ warnUnsupported: false }),
+      ],
     })
 
     const { css } = await uno.generate(
-      [...supportedTokens, ...droppedTokens].join(' '),
+      [
+        ...supportedTokens,
+        ...droppedTokens,
+      ].join(' '),
       { preflights: true },
     )
 
@@ -111,7 +121,9 @@ describe('preset-uvue', () => {
 
   it('drops class-strategy dark selectors', async () => {
     const uno = await createGenerator({
-      presets: [presetUvue({ dark: 'class', warnUnsupported: false })],
+      presets: [
+        presetUvue({ dark: 'class', warnUnsupported: false }),
+      ],
     })
     const { css } = await uno.generate('dark:text-white', { preflights: false })
     expect(css).toBe('')
@@ -119,10 +131,17 @@ describe('preset-uvue', () => {
 
   it('never emits an App-invalid selector for the wind3 target set', async () => {
     const uno = await createGenerator({
-      presets: [presetUvue({ warnUnsupported: false })],
+      presets: [
+        presetUvue({ warnUnsupported: false }),
+      ],
     })
     const { css } = await uno.generate(
-      [...targets, ...targets2, ...targetsWithThemes, ...presetExtras].join(' '),
+      [
+        ...targets,
+        ...targets2,
+        ...targetsWithThemes,
+        ...presetExtras,
+      ].join(' '),
       { preflights: false },
     )
 
@@ -137,7 +156,9 @@ describe('preset-uvue', () => {
 
   it('encodes class names in .uvue files with the strict charset', async () => {
     const uno = await createGenerator({
-      presets: [presetUvue({ warnUnsupported: false })],
+      presets: [
+        presetUvue({ warnUnsupported: false }),
+      ],
     })
     const transformer = transformerApplet({ strict: true })
     const code = '<view class="p-2.5 bg-[#fff]" hover-class="p-2.5" />'
@@ -160,7 +181,9 @@ describe('preset-uvue', () => {
 
   it('leaves UTS scripts and .uts files untouched', async () => {
     const uno = await createGenerator({
-      presets: [presetUvue({ warnUnsupported: false })],
+      presets: [
+        presetUvue({ warnUnsupported: false }),
+      ],
     })
     const transformer = transformerApplet({ strict: true })
     const uvue = '<template><view class="p-2.5" /></template><script lang="uts">const x = \'p-2.5\'</script>'
@@ -177,7 +200,9 @@ describe('preset-uvue', () => {
 
   it('does not rewrite UTS script strings in hover', async () => {
     const uno = await createGenerator({
-      presets: [presetUvue({ warnUnsupported: false })],
+      presets: [
+        presetUvue({ warnUnsupported: false }),
+      ],
     })
     const source = '<script lang="uts">const html = \'<view class="hover:bg-red">\'</script>'
     const s = new MagicString(source)
@@ -188,7 +213,9 @@ describe('preset-uvue', () => {
 
   it('uses strict hover aliases', async () => {
     const uno = await createGenerator({
-      presets: [presetUvue({ warnUnsupported: false })],
+      presets: [
+        presetUvue({ warnUnsupported: false }),
+      ],
     })
     const s = new MagicString('<view class="hover:bg-[url(foo~bar)]" />')
     await transformerHover({ strict: true }).transform(s, 'foo.uvue', pluginContext(uno))
@@ -201,7 +228,9 @@ describe('preset-uvue', () => {
     const preset = presetUvue({ warnUnsupported: false })
     const config = { transformers: [] } as unknown as ResolvedConfig
     preset.configResolved?.(config)
-    const uno = await createGenerator({ presets: [preset] })
+    const uno = await createGenerator({
+      presets: [preset],
+    })
     const s = new MagicString('<view class="hover:bg-red/50 p-2.5" />')
 
     for (const transformer of config.transformers ?? []) {

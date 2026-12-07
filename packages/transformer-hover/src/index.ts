@@ -188,7 +188,9 @@ export function transformerHover(options: TransformerHoverOptions = {}): SourceC
             continue
 
           let content = attribute[2]
-          const contentOffset = content ? matchStr.indexOf(content) : -1
+          const contentOffset = content
+            ? matchStr.indexOf(content)
+            : -1
 
           // JSX 值绑定 `attr={expr}`。
           // attributeRE 可能在花括号内的第一个空白处截断值。
@@ -225,13 +227,17 @@ export function transformerHover(options: TransformerHoverOptions = {}): SourceC
               // 搬移条件（UnoCSS 把它们当成同一条规则，加 `!important` 应用）。搬移时 `!`
               // 会重新加回剩余部分。
               const important = tok.startsWith('!')
-              const stripped = important ? tok.slice(1) : tok
+              const stripped = important
+                ? tok.slice(1)
+                : tok
               // 只有独立的 `hover:`（前面没有其他变体）符合条件；`dark:hover:bg-red` 这种
               // token 开头是 `dark:` 不是 `hover:`，会正确地留在原地——hover-class 表达
               // 不了变体限定。
               if (stripped.startsWith('hover:')) {
                 const body = stripped.slice('hover:'.length)
-                const moved = important ? `!${body}` : body
+                const moved = important
+                  ? `!${body}`
+                  : body
                 // 校验的是重新拼好的 token（不只是 body），这样 `!hover:!bg-red` 这种双重
                 // important 的输入不会被输出成非法的 `!!bg-red`。同时用
                 // `hasVariantSeparator` 的顶层冒号检查拒绝带变体限定的 body
@@ -249,7 +255,11 @@ export function transformerHover(options: TransformerHoverOptions = {}): SourceC
                     // 注册 别名 -> 原始工具类 的 shortcut，让别名 token 也能生成 CSS。
                     // 同一个别名只注册一次，避免开发态每次保存都追加一条。
                     if (!shortcutNames.has(alias)) {
-                      uno.config.shortcuts.push([alias, moved, { layer: util[0]?.[4]?.layer }])
+                      uno.config.shortcuts.push([
+                        alias,
+                        moved,
+                        { layer: util[0]?.[4]?.layer },
+                      ])
                       shortcutNames.add(alias)
                     }
                     unoTokens?.add?.(alias)
@@ -314,7 +324,10 @@ export function transformerHover(options: TransformerHoverOptions = {}): SourceC
         // 先合并已有的静态 hover-class token，保持它们相对新收集 token 的顺序
         // （issue 示例 2：`text-xl bg-red`）。
         const merged = hoverAttrValue
-          ? [...hoverAttrValue.split(splitterRE).filter(Boolean), ...hoverTokens]
+          ? [
+              ...hoverAttrValue.split(splitterRE).filter(Boolean),
+              ...hoverTokens,
+            ]
           : hoverTokens
 
         if (hoverAttrStart !== -1) {
@@ -337,13 +350,17 @@ export function transformerHover(options: TransformerHoverOptions = {}): SourceC
           const template = `\`\${${expr}} ${merged.join(' ')}\``
           // 保留 Vue 绑定原有的引号字符，避免表达式里含 `"`（包在 `'...'` 里）时和外层
           // 引号撞车——写死 `"` 会提前终止属性值，改坏标记。
-          const vueQuote = hoverDynContent[0] === '\'' ? '\'' : '"'
+          const vueQuote = hoverDynContent[0] === '\''
+            ? '\''
+            : '"'
           edits.push({
             start: hoverDynStart,
             end: hoverDynEnd,
             // Vue `:hover-class="expr"` -> `:hover-class="`${expr} tokens`"`（带引号）。
             // JSX `hoverClass={expr}` -> `hoverClass={`${expr} tokens`}`（带花括号）。
-            replacement: isJsx ? `{${template}}` : `${vueQuote}${template}${vueQuote}`,
+            replacement: isJsx
+              ? `{${template}}`
+              : `${vueQuote}${template}${vueQuote}`,
           })
         }
         else if (hoverShorthandStart !== -1) {
@@ -396,7 +413,9 @@ export function transformerHover(options: TransformerHoverOptions = {}): SourceC
         if (hoverAttrStart === -1 && !hoverDynContent && hoverShorthandStart === -1 && hoverTokens.length) {
           const selfClosing = matchStrTemp.endsWith('/>')
           const insertPos = matchStrTemp.length - (selfClosing ? 2 : 1)
-          const sep = matchStrTemp[insertPos - 1] === ' ' ? '' : ' '
+          const sep = matchStrTemp[insertPos - 1] === ' '
+            ? ''
+            : ' '
           matchStrTemp = `${matchStrTemp.slice(0, insertPos)}${sep}${hoverAttrName}="${hoverTokens.join(' ')}"${matchStrTemp.slice(insertPos)}`
         }
 

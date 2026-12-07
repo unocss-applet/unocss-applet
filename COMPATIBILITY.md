@@ -130,7 +130,9 @@ if (isApplet) {
   // 小程序端：presetApplet + rem2rpx + transformerAttributify（替代上游 presetAttributify）
   presets.push(presetApplet())
   presets.push(presetRemRpx()) // rem2rpx
-  transformers.push(transformerAttributify({ ignoreAttributes: ['block'] }))
+  transformers.push(transformerAttributify({
+    ignoreAttributes: ['block']
+  }))
 }
 else {
   // H5 端：presetApplet + rpx2rem + 上游 presetAttributify（直接可用）

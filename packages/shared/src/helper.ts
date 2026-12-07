@@ -49,8 +49,11 @@ export function encodeAppletChar(char: string): string {
  */
 export function encodeStrictClass(value: string): string {
   let output = ''
-  for (const char of value)
-    output += /^[\w-]$/.test(char) ? char : encodeAppletChar(char)
+  for (const char of value) {
+    output += /^[\w-]$/.test(char)
+      ? char
+      : encodeAppletChar(char)
+  }
   return output
 }
 

@@ -93,7 +93,9 @@ export function matchElements(code: string, ignoreTagPrefixes: string[] = []): E
     matches.push({
       index: pos,
       text: code.slice(pos, i + 1),
-      attrSeg: code.slice(pos + attrOffset, selfClosing ? i - 1 : i),
+      attrSeg: code.slice(pos + attrOffset, selfClosing
+        ? i - 1
+        : i),
       attrOffset,
     })
     pos = i + 1
@@ -178,8 +180,12 @@ export function collapseTagSpacing(tag: string): string {
     if (ch === '\'' || ch === '"') {
       flushRun()
       const close = tag.indexOf(ch, i + 1)
-      collapsed += tag.slice(i, close === -1 ? tag.length : close + 1)
-      i = close === -1 ? tag.length - 1 : close
+      collapsed += tag.slice(i, close === -1
+        ? tag.length
+        : close + 1)
+      i = close === -1
+        ? tag.length - 1
+        : close
       continue
     }
     if (ch === '{') {
