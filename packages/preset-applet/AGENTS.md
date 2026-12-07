@@ -8,11 +8,10 @@
 | --- | --- |
 | `src/index.ts` | `presetApplet`，选预设、删规则、换变体、注入 postprocess，并通过 `configResolved` 自动注册 transformer |
 | `src/transformers.ts` | `transformerApplet`，把源码里带非法字符的工具类改写成 `_a_` 别名并注册 shortcut |
-| `src/preflights.ts` | wind3 专用 preflight，重新实现是为了控制变量前缀和按需产出 |
 | `src/variants.ts` | `space-x-*` / `divide-*` / `*:` 的小程序替代实现，把相邻兄弟选择器换成明确的元素列表 |
 | `src/types.ts` | 对外选项类型 |
 
-## 四条不能破坏的不变量
+## 五条不能破坏的不变量
 
 **`postprocess` 同时处理 `selector` 和 `parent`。** wind3 把复杂变体拍平成复合选择器，只改 `selector` 就够；wind4 会重构成嵌套形式，类名在 `util.parent` 里。漏掉 `parent` 时 wxss 里引用不到，样式静默失效。正则用的是双重转义（`escapeSelector(escapeSelector(char))`），因为传进来时 `.` 已经变成 `\.`。
 
@@ -20,11 +19,13 @@
 
 **wind3 的 `variants` 用下标 1 替换。** 上游 `variants()` 前两项是 `placeholderModifier` 和 `variantSpaceAndDivide`（66.13.1 仍如此）。上游若在这个位置前面插入新变体，这里会换错对象，`test/assets/output/preset-wind3-targets.css` 里 `space-x-*` 的 `>view+view` 会立刻对不上。
 
+**wind3 的 preflight 只覆盖默认根选择器。** 不重新实现上游 preflight。上游已支持 `variablePrefix` 和 `preflight: 'on-demand'`。只把 `theme.preflightRoot` 的默认值改成 `:not(not),::before,::after` 和 `::backdrop`。用户配置的值优先。
+
 **wind4 的 `property` preflight selector 必须去掉 `*`。** 小程序写不出通配选择器，默认的 `*, ::before, ::after, ::backdrop` 换成 `:not(not), ::before, ::after, ::backdrop`。用户显式写 `property: false` 时不要覆盖。
 
 ## transformer 的边界
 
-`transformerApplet` 先解析再改写：`.vue` 走 `@vue/compiler-dom`，`.js/.ts/.jsx/.tsx` 走 `oxc-parser`，只改字符串字面量、模板字符串的静态部分、模板文本和 `class` 属性值。数组下标 `m[1]`、注释、正则、指令表达式、插值里的字符串都不动（#114）。不认识的文件类型才回退整文件正则。
+`transformerApplet` 先解析再改写：`.vue` 走 `@vue/compiler-dom`，`.js/.ts/.jsx/.tsx` 走 `oxc-parser`。只改字符串字面量（带非法字符的 token 都是工具类时）、模板字符串的静态部分和 `class` / `hover-class` 属性值。模板文本是展示内容，不改写。数组下标 `m[1]`、注释、正则、指令表达式、插值里的字符串都不动（#114）。只有裸片段、WXML、NVUE、HTML 回退整文件正则；其他文件类型直接跳过。
 
 解析失败时的选择是「跳过改写」而不是「尽力改写」：宁可漏掉一个工具类，也不能把脚本改坏。改这段逻辑前先读 `test/transformer-applet-source-safety.test.ts`，它固定了这些边界和 transformer 执行顺序（用户 transformer 先、applet 后）。
 

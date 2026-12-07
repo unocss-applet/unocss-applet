@@ -108,16 +108,13 @@ export function presetUvue(options: PresetUvueOptions = {}): Preset<object> {
     // wind3 不读取 options.theme。preflight 的根只能在 preset theme 上覆盖。
     theme: { ...wind3.theme, preflightRoot },
     preflights,
-    content: {
-      pipeline: {
-        include: [/\.uvue($|\?)/],
-      },
-    },
     postprocess: [
       ...toArray(wind3.postprocess),
       ...toArray(rem?.postprocess),
       uvuePostprocess,
     ],
+    // `@unocss/vite` 和 `@unocss/cli` 只读用户配置的 `content.pipeline.include`。
+    // 预设无法加入该列表。用户必须按 README 的说明把 `.uvue` 加进去。
     configResolved(config) {
       if (!config.transformers)
         config.transformers = []

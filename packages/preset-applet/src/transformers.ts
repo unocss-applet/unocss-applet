@@ -5,12 +5,21 @@ import { parse as parseVue } from '@vue/compiler-dom'
 import { parseSync as parseJs } from 'oxc-parser'
 import { encodeAppletChar, encodeNonSpaceLatin, encodeStrictClass, UNSUPPORTED_CHARS } from '../../shared/src'
 
-type Span = [number, number]
+interface Span {
+  start: number
+  end: number
+  /** 字符串字面量：带非法字符的 token 必须都是真实工具类。 */
+  checkClassList?: boolean
+}
 
 // 我们能解析结构的文件类型：先用 AST 找出所有能放类名的 span（字符串字面量、
-// 模板字符串的静态部分、class 属性值、模板文本节点），只在这些范围内改写。
-// 其余文件类型回退到旧版整文件正则改写，保证裸片段调用和冷门文件类型不受影响。
-const AST_ID_RE = /\.(?:uvue|vue|[cm]?[jt]sx?)$/
+// 模板字符串的静态部分、class 属性值），只在这些范围内改写。
+// 其余文件类型只对裸片段和小程序/HTML 模板回退到整文件正则改写。
+const JS_ID_RE = /\.[cm]?[jt]sx?$/
+const VUE_ID_RE = /\.(?:uvue|vue)$/
+// 回退：裸片段、WXML、NVUE、HTML。其他类型（.md、`?vue&type=custom` 等）直接跳过。
+const FALLBACK_ID_RE = /\.(?:wxml|nvue|html?)(?:$|\?)/
+const FALLBACK_QUERY_RE = /[?&]type=(?:template|script)(?:[&=]|$)/
 
 // 这个版本的 oxc-parser，`start`/`end` 偏移就是 UTF-16 code unit（用含非 BMP 字符的
 // fixture 和 MagicString 对过），可以直接用。
@@ -23,12 +32,12 @@ function collectJsSpans(code: string, filename: string): Span[] {
     if (!node || typeof node !== 'object')
       return
     if (node.type === 'Literal' && typeof node.value === 'string') {
-      spans.push([node.start, node.end])
+      spans.push({ start: node.start, end: node.end, checkClassList: true })
     }
     else if (node.type === 'TemplateLiteral') {
       // 只收静态文本部分；`${expr}` 里是可执行代码
       for (const quasi of node.quasis)
-        spans.push([quasi.start, quasi.end])
+        spans.push({ start: quasi.start, end: quasi.end, checkClassList: true })
     }
     for (const key in node) {
       if (key === 'start' || key === 'end')
@@ -73,8 +82,13 @@ function collectVueSpans(code: string): Span[] {
         ? -1
         : 0
       const jsSpans = collectJsSpans(source, filename)
-      for (const [start, end] of jsSpans)
-        spans.push([offset + shift + start, offset + shift + end])
+      for (const span of jsSpans) {
+        spans.push({
+          ...span,
+          start: offset + shift + span.start,
+          end: offset + shift + span.end,
+        })
+      }
     }
     catch {
       // 解析不了的片段：宁可跳过不改写，也不能把整个片段标成可改写——
@@ -100,7 +114,7 @@ function collectVueSpans(code: string): Span[] {
         for (const prop of node.props) {
           if (prop.type === 6) { // 静态属性：只有 class/className 和 hover-class 里是类名；placeholder/aria 等属性的值是可见文案，改了会破坏界面
             if (prop.value && (prop.name === 'class' || prop.name === 'className' || hoverAttrNames.includes(prop.name)))
-              spans.push([prop.value.loc.start.offset, prop.value.loc.end.offset])
+              spans.push({ start: prop.value.loc.start.offset, end: prop.value.loc.end.offset })
           }
           else if (prop.type === 7 && prop.exp) { // 指令表达式：只有类名语义的指令里的字符串字面量可改写。
             // 其余指令（@click 实参、v-model、自定义指令）是运行时代码，改写会破坏行为——
@@ -120,10 +134,10 @@ function collectVueSpans(code: string): Span[] {
         return
       }
       case 2: { // 文本
+        // 模板文本是展示内容，不是类名位置。custom block（如 <i18n>）的文本也走这里。
+        // script/wxs 的文本是可执行代码，只改写其中的字符串字面量。
         if (codeMode)
           pushJsStrings(node.content, node.loc.start.offset, 'script.ts', false)
-        else
-          spans.push([node.loc.start.offset, node.loc.end.offset])
         return
       }
       case 3: // 注释 —— 永不改写
@@ -169,12 +183,15 @@ function collectVueSpans(code: string): Span[] {
  * 配套的 postprocess 在 `presetApplet` 里把生成的 CSS selector 改写成一致的形式，
  * 两边闭环。只处理源码里的裸工具类 token —— attributify 由 `transformerAttributify` 负责。
  *
- * 改写为什么是安全的：对认识的文件类型（.uvue、.vue、.js/.ts/.jsx/.tsx），先解析代码
- * （Vue 模板编译器 / oxc），工具类只有落在能放类名的 span 里才会被改写 —— 字符串字面量、
- * 模板字符串的静态部分、class 属性值、模板文本节点。可执行代码（`m[1]` 这类数组下标、
- * 计算属性 key、注释、正则字面量、插值表达式）永远匹配不上，日常 JS 不会被动到（#114）。
- * 不认识的文件类型或解析失败的文件回退到旧版整文件正则改写。行为边界由
- * `test/transformer-applet-source-safety.test.ts` 固定下来，改坏会失败。
+ * 改写只发生在类名位置：`class` / `hover-class` 属性值、类名指令（`:class` 等）里的
+ * 字符串、脚本里的字符串字面量和模板字符串静态部分。模板文本是展示内容，不改写。
+ * 字符串里的工具类只在可信时改写：带非法字符的 token 必须都是真实工具类。
+ * 这样 URL、路径等数据字符串保持原样，自定义类名照常保留。
+ * 可执行代码（`m[1]` 这类数组下标、计算属性 key、注释、正则字面量、插值表达式）
+ * 永远匹配不上，日常 JS 不会被动到（#114）。
+ * 解析失败时跳过改写。只有裸片段、WXML、NVUE、HTML 回退到整文件正则；
+ * 其他文件类型（如 Markdown、custom block）直接跳过。
+ * 行为边界由 `test/transformer-applet-source-safety.test.ts` 固定。
  */
 export function transformerApplet(options: TransformerAppletOptions = {}): SourceCodeTransformer {
   const unsupportedChars = [
@@ -215,13 +232,26 @@ export function transformerApplet(options: TransformerAppletOptions = {}): Sourc
         ? s.toString()
         : s.original
 
-      const { matched } = await uno.generate(source, { preflights: false })
+      const idPath = id.split('?')[0]
+      const hasBlockType = /[?&]type=/.test(id)
+      const isVueSfc = VUE_ID_RE.test(idPath) && !hasBlockType
+      const isJsSource = !isVueSfc && ((JS_ID_RE.test(idPath) && !hasBlockType) || JS_ID_RE.test(id))
+      const isFallback = !isVueSfc && !isJsSource
+        && (id === '' || FALLBACK_ID_RE.test(idPath) || FALLBACK_QUERY_RE.test(id))
+      // 不认识的文件类型直接跳过。整文件正则改写只留给裸片段和模板文件，
+      // 避免改坏 Markdown、JSON、custom block 等内容。
+      if (!isVueSfc && !isJsSource && !isFallback)
+        return
 
-      // 只保留真正含不支持字符的工具类；跳过 attributify 风格的 token（`[...]` 外含 `=`），
+      // 只取源码里出现过的 token。原先的 `uno.generate` 会顺带生成整段 CSS；
+      // 这里只需要候选 token，`parseToken` 在下面确认它是不是工具类。
+      const extracted = await uno.applyExtractors(source)
+
+      // 只保留可能含非法字符的工具类。跳过 attributify 风格的 token（`[...]` 外含 `=`），
       // 那些归 `transformerAttributify` 管。`=` 在括号里没关系——data 属性变体就是这么写的
       // （如 `group-data-[state=open]:font-bold`）。
-      const replacements = Array.from(matched)
-        .filter(i => charTestReg.test(i))
+      const replacements = Array.from(extracted)
+        .filter(i => charTestReg.test(i) || /\P{ASCII}/u.test(i))
         .filter(i => !i.replace(/\[[^\]]*\]/g, '').includes('='))
         // #109：在纯文本模板里（如 `<text>...translate--1/2</text>`），extractor 会抽出
         // 混入 HTML 标签残留字符的 token（如 `translate--1/2</text>`）。别名化它们会破坏源码，
@@ -235,10 +265,10 @@ export function transformerApplet(options: TransformerAppletOptions = {}): Sourc
         // 写不进源码了，模板里会留下小程序不认的类名 `dark:p-2_a_5`（`:` 还在）。
         .sort((a, b) => b.length - a.length)
 
-      const spans = AST_ID_RE.test(id)
+      const spans = isVueSfc || isJsSource
         ? (() => {
             try {
-              return /\.(?:uvue|vue)$/.test(id)
+              return isVueSfc
                 ? collectVueSpans(source)
                 : collectJsSpans(source, id)
             }
@@ -264,15 +294,40 @@ export function transformerApplet(options: TransformerAppletOptions = {}): Sourc
           claimed.push([m.index!, m.index! + m[0].length])
       }
 
+      // 字符串里的工具类只在可信时改写。规则：每个带非法字符的 token 都必须是真实
+      // 工具类。普通自定义类名（无非法字符）不影响判断。
+      // 这样 `'p-2.5 my-btn'` 照常处理，`'https://a.com/p-2.5'` 整段跳过。
+      const classListCache = new Map<Span, Promise<boolean>>()
+      function isClassListSpan(span: Span): Promise<boolean> {
+        let cached = classListCache.get(span)
+        if (!cached) {
+          const text = source.slice(span.start, span.end)
+          cached = (async () => {
+            const stringTokens = [...await uno.applyExtractors(text)]
+            for (const token of stringTokens) {
+              if (!charTestReg.test(token) && !/\P{ASCII}/u.test(token))
+                continue
+              if (!(await uno.parseToken(token)))
+                return false
+            }
+            return true
+          })()
+          classListCache.set(span, cached)
+        }
+        return cached
+      }
+
       for (let replace of replacements) {
+        // 提取器也会给出 URL、普通标识符这类非工具类 token，跳过。
+        // 解析结果同时用于 shortcut 的 layer。
+        const util = await uno.parseToken(replace)
+        if (!util?.length)
+          continue
+        const layer = util[0]?.[4]?.layer
+
         let replaced = options.strict
           ? encodeStrictClass(replace)
           : encodeNonSpaceLatin(replace.replace(charReplaceReg, encodeAppletChar))
-
-        // 解析一次原始工具类，读出它的 layer，别名 shortcut 就能保留分层
-        // （`utilities` vs `shortcuts`），保证 CSS 顺序正确
-        const util = await uno.parseToken(replace)
-        const layer = util?.[0]?.[4]?.layer
 
         // 两边都去掉开头的 `-`，让 shortcut 映射 `ml-1_a_5` -> `ml-1.5`（而不是
         // `-ml-1_a_5` -> `-ml-1.5`）；负号不进别名就不会被改写成 `_a_`。
@@ -280,12 +335,9 @@ export function transformerApplet(options: TransformerAppletOptions = {}): Sourc
         replaced = replaced.replace(negativeReplaceReg, '')
 
         // 注册 别名 -> 原始工具类 的 shortcut；tokens.add 让 UnoCSS 在提取/扫描时
-        // 把别名当作已知 token
-        uno.config.shortcuts.push([
-          replaced,
-          replace,
-          { layer },
-        ])
+        // 把别名当作已知 token。同一个别名只注册一次，避免开发态每次保存都追加一条。
+        if (!uno.config.shortcuts.some(entry => entry[0] === replaced))
+          uno.config.shortcuts.push([replaced, replace, { layer }])
         tokens.add(replaced)
 
         // 按独立 token 匹配每个工具类——`[A-Za-z0-9_]` 的前后瞻防止部分匹配
@@ -299,8 +351,14 @@ export function transformerApplet(options: TransformerAppletOptions = {}): Sourc
           const start = m.index!
           const end = start + replace.length
           // span 路径：只改写落在 class span 内的出现（#114）
-          if (spans && !spans.some(([cs, ce]) => start >= cs && end <= ce))
-            continue
+          if (spans) {
+            const span = spans.find(span => start >= span.start && end <= span.end)
+            if (!span)
+              continue
+            // 字符串字面量：带非法字符的 token 必须都是工具类，才改写整段。
+            if (span.checkClassList && !(await isClassListSpan(span)))
+              continue
+          }
           if (claimed.some(([cs, ce]) => start < ce && end > cs))
             continue
           // 已编辑的文件整文件 overwrite 回写，不会与已有编辑重叠；未编辑的文件按

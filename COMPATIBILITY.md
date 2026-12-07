@@ -5,15 +5,19 @@
 `unocss-applet` **不是** UnoCSS 的 fork，而是对 `@unocss/preset-wind3` / `@unocss/preset-wind4` 的包裹层。小程序端的兼容由两处配合实现：
 
 - **`presetApplet` 的 postprocess**：在生成 CSS 时把选择器里的非法字符（`. : [ / % ! # ( ) ...`）按英文名称编码为 `_<名称>_`（如 `/` → `_slash_`、`.` → `_dot_`），避免不同标点产生相同类名，并把非 ASCII（如中文）编码为字符码。升级编码格式后需完整重建模板和 CSS；启用本 preset 的 H5 端也使用同一规则。
-- **`transformerApplet`（由 `presetApplet` 自动注入）**：把源码里能放类名的位置（模板 `class` 属性、`:class` 表达式里的字符串字面量、`.js/.ts` 字符串、模板文本等）中的非法字符工具类（如 `py-3.5`、`bg-[url(...)]`）改写为 applet 安全别名，并注册为 shortcut 指回原始工具类。改写前会先解析代码（`.vue` 用 Vue 模板编译器、`.js/.ts/.jsx/.tsx` 用 oxc），所以可执行代码不会被碰：数组下标 `m[1]`、注释、正则、`@click` 等指令表达式和插值 `{{ }}` 里的字符串都保持原样（[#114](https://github.com/unocss-applet/unocss-applet/issues/114)）。已知类型的文件解析失败时直接跳过改写（宁可漏一个工具类，也不损坏脚本），只有不认识的文件类型回退为整文件正则改写。完整边界见 [`packages/preset-applet/README.md`](./packages/preset-applet/README.md) 的「源码改写规则」。
+- **`transformerApplet`（由 `presetApplet` 自动注入）**：把源码里能放类名的位置（模板 `class` / `hover-class` 属性、`:class` 表达式里的字符串字面量、`.js/.ts` 字符串等）中的非法字符工具类（如 `py-3.5`、`bg-[url(...)]`）改写为 applet 安全别名，并注册为 shortcut 指回原始工具类。改写前会先解析代码（`.vue` 用 Vue 模板编译器、`.js/.ts/.jsx/.tsx` 用 oxc），所以可执行代码不会被碰：数组下标 `m[1]`、注释、正则、`@click` 等指令表达式和插值 `{{ }}` 里的字符串都保持原样（[#114](https://github.com/unocss-applet/unocss-applet/issues/114)）。已知类型的文件解析失败时直接跳过改写（宁可漏一个工具类，也不损坏脚本）。完整边界见 [`packages/preset-applet/README.md`](./packages/preset-applet/README.md) 的「源码改写规则」。
 
-两者闭环后，绝大多数 wind3/wind4 工具类可在小程序端正常使用。
+模板文本和 custom block 文本不改写。字符串里的工具类只在可信时改写：带非法字符的 token 必须都是真实工具类。URL 和路径保持原样，自定义类名照常保留。
+
+两者闭环后，绝大多数 wind3/wind4 工具类可在小程序端正常使用。解析失败或无法识别的文件类型（Markdown、`?vue&type=custom` 等）不改写。只有裸片段、WXML、NVUE、HTML 回退到整文件正则。
 
 与 `transformerHover` 组合时，实际执行顺序是 hover 先（用户 transformers 在前）、applet 后（preset 注入在后）：hover 先把 `hover:` token 搬进 `hover-class`，applet 只处理剩余 token，不会与 hover 的编辑重叠。这一顺序不变量由 `test/transformer-applet-source-safety.test.ts` 固定。
 
 ## uni-app-x 蒸汽模式（App）
 
 `@unocss-applet/preset-uvue` 面向 uni-app-x **蒸汽模式 + TS**。不支持 UTS 和 VDOM 模式。
+
+`@unocss/vite` 和 `@unocss/cli` 只读用户配置的 `content.pipeline.include`。预设不能加入 `.uvue`。用户必须在 `uno.config.ts` 里加入 `.uvue`，否则 `.uvue` 不会被扫描，也不生成 CSS。`content.pipeline.include` 会替换默认列表，请同时保留其他需要的扩展名。
 
 App 平台使用原生渲染。CSS 规则和 Web、小程序不同。preset 只输出以下内容：
 

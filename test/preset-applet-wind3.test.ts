@@ -1,4 +1,4 @@
-import { presetApplet } from '@unocss-applet/preset-applet'
+import { presetApplet, transformerApplet } from '@unocss-applet/preset-applet'
 import { createGenerator } from '@unocss/core'
 import { describe, expect, it } from 'vitest'
 import { presetExtras, targets, targets2, targetsWithThemes } from './assets/preset-wind3-targets'
@@ -89,5 +89,25 @@ describe('preset-applet-wind3', () => {
     expect(css).toContain('.important_colon_font-bold')
     // 任何还带着原始 `!` 的选择器在小程序端都是非法的
     expect(css).not.toMatch(/\.[\w-]*!/)
+  })
+
+  it('上游 preflight 的 on-demand 与 variablePrefix 仍然生效', async () => {
+    const onDemand = await createGenerator({ presets: [presetApplet({ presetOptions: { preflight: 'on-demand' } })] })
+    const { css: onDemandCss } = await onDemand.generate('translate-x-4', { preflights: true })
+    expect(onDemandCss).toContain('--un-translate-x')
+    expect(onDemandCss).not.toContain('--un-ring-offset-shadow')
+
+    const prefixed = await createGenerator({ presets: [presetApplet({ presetOptions: { variablePrefix: 'ua-' } })] })
+    const { css: prefixedCss } = await prefixed.generate('translate-x-4', { preflights: true })
+    expect(prefixedCss).toContain('--ua-translate-x')
+    expect(prefixedCss).not.toContain('--un-translate-x')
+  })
+
+  it('自动注册的 transformer 不重复', async () => {
+    const generated = await createGenerator({
+      presets: [presetApplet()],
+      transformers: [transformerApplet()],
+    })
+    expect(generated.config.transformers?.filter(transformer => transformer.name === 'transformer-applet')).toHaveLength(1)
   })
 })

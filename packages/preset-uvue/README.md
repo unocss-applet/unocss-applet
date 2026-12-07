@@ -9,7 +9,11 @@ App 平台使用原生渲染。它只支持部分 CSS。`presetUvue` 在 `preset
 - 把 `--un-*-opacity` 内联成数值。把 `rgb(r g b / a)` 和 `hsl(h s l / a)` 改成 `rgba()` 和 `hsla()`。
 - 把 rem 转成 px。把 preflight 挂到 `page`。
 
-`presetUvue` 自动注册 `transformerHover` 和 strict 模式的 `transformerApplet`。它把 `.uvue` 加入内容扫描范围。
+`presetUvue` 自动注册 `transformerHover` 和 strict 模式的 `transformerApplet`。
+
+UnoCSS 的 Vite 和 CLI 集成只读用户配置的 `content.pipeline.include`。预设不能修改这个列表。你必须在 `uno.config.ts` 里加入 `.uvue`。不加时，`.uvue` 文件不会被扫描或改写，也不生成 CSS。
+
+注意：`content.pipeline.include` 会替换默认列表。请同时列出其他需要的扩展名。
 
 ## 安装
 
@@ -29,6 +33,15 @@ export default defineConfig({
   presets: [
     presetUvue(),
   ],
+  content: {
+    pipeline: {
+      include: [
+        /\.uvue($|\?)/,
+        // 这个数组会替换默认列表。按工程需要补充其他扩展名。
+        /\.(vue|[cm]?[jt]sx?|html?)($|\?)/,
+      ],
+    },
+  },
 })
 ```
 

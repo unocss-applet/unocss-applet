@@ -6,7 +6,6 @@ import { definePreset, escapeSelector, toArray } from '@unocss/core'
 import { presetWind3 as internalPresetWind3 } from '@unocss/preset-wind3'
 import { presetWind4 as internalPresetWind4 } from '@unocss/preset-wind4'
 import { encodeAppletChar, encodeNonSpaceLatin, UNSUPPORTED_CHARS } from '../../shared/src'
-import { preflights } from './preflights'
 import { transformerApplet } from './transformers'
 import { variantSpaceAndDivide, variantWildcard } from './variants'
 
@@ -62,8 +61,12 @@ export function presetApplet(options: PresetAppletOptions = {}): Preset<object> 
       // 对象；`test/assets/output/preset-wind3-targets.css` 里 `space-x-*` 的 `>view+view`
       // 会立刻对不上。
       preset.variants?.splice(1, 1, ...variantSpaceAndDivide(options), ...variantWildcard(options))
-      // wind3 的 preflight 复用 mini 风格的 preflightBase；variablePrefix 和按需生成由 applet 在这里控制
-      preset.preflights = preflights(presetOptions)
+      // 小程序写不出 `*` 选择器。只覆盖默认根选择器，保留上游 preflight 的
+      // variablePrefix / on-demand 逻辑。
+      preset.theme = {
+        ...preset.theme,
+        preflightRoot: preset.theme?.preflightRoot ?? [':not(not),::before,::after', '::backdrop'],
+      }
     }
     else if (options.preset === 'wind4') {
       // 小程序写不出通配选择器：wind4 的 `property` preflight 默认 selector 是
@@ -134,7 +137,9 @@ export function presetApplet(options: PresetAppletOptions = {}): Preset<object> 
         // 指回原始工具类。
         if (!config.transformers)
           config.transformers = []
-        config.transformers.push(transformerApplet(options))
+        // 用户可能已经手动加了 transformer。同名只注册一次。
+        if (!config.transformers.some(transformer => transformer.name === 'transformer-applet'))
+          config.transformers.push(transformerApplet(options))
       },
     }
   },

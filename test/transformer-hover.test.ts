@@ -320,3 +320,18 @@ describe('transformer-hover: alias closed loop with presetApplet postprocess', (
     expect(css).toContain('.bg-red_slash_50{')
   })
 })
+
+describe('transformer-hover: shortcut 去重', () => {
+  it('同一个别名重复 transform 只注册一次', async () => {
+    const uno = await createGenerator({ presets: [presetWind3()] })
+    const transformer = transformerHover()
+    const run = async (): Promise<void> => {
+      const s = new MagicString('<view class="hover:bg-red/50" />')
+      await transformer.transform(s, 'a.vue', { uno, tokens: new Set() } as any)
+    }
+    await run()
+    expect(uno.config.shortcuts.filter(entry => entry[0] === 'bg-red_slash_50')).toHaveLength(1)
+    await run()
+    expect(uno.config.shortcuts.filter(entry => entry[0] === 'bg-red_slash_50')).toHaveLength(1)
+  })
+})

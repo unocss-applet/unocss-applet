@@ -102,8 +102,19 @@ export default defineConfig({
   presets: [
     presetUvue(),
   ],
+  content: {
+    pipeline: {
+      include: [
+        /\.uvue($|\?)/,
+        // 这个数组会替换默认列表。按工程需要补充其他扩展名。
+        /\.(vue|[cm]?[jt]sx?|html?)($|\?)/,
+      ],
+    },
+  },
 })
 ```
+
+UnoCSS 的 Vite 和 CLI 集成只读用户配置的 `content.pipeline.include`。预设不能加入 `.uvue`。不加时，`.uvue` 文件不会被扫描或改写。
 
 完整说明见 [`@unocss-applet/preset-uvue`](../preset-uvue)。
 

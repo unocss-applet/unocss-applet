@@ -2,7 +2,7 @@
 
 [UnoCSS](https://github.com/unocss/unocss) 的小程序预设，包裹 [`@unocss/preset-wind3`](https://github.com/unocss/unocss/tree/main/packages-presets/preset-wind3)（默认）/ [`@unocss/preset-wind4`](https://github.com/unocss/unocss/tree/main/packages-presets/preset-wind4)，对部分 CSS 选择器做转换以兼容小程序。
 
-`presetApplet` 会自动注入 `transformerApplet`：把源码里含非法字符的工具类改写为英文名称别名，让模板里的类名与生成的 wxss 选择器对得上。改写范围有明确边界（见下文「源码改写规则」），不会碰 JS 代码。
+`presetApplet` 会自动注入 `transformerApplet`：把源码里含非法字符的工具类改写为英文名称别名，让模板里的类名与生成的 wxss 选择器对得上。改写范围有明确边界（见下文「源码改写规则」），不碰可执行代码。
 
 ## 安装
 
@@ -97,15 +97,18 @@ export interface PresetAppletOptions {
 | 位置 | 行为 |
 | --- | --- |
 | 静态 `class` / `className` / `hover-class` / `hoverClass` 属性值 | 改写（`hover-class` 的值是运行时类名，需与 postprocess 的选择器别名一致；`placeholder`、`aria-label` 等其他静态属性的值是可见文案，永不改写） |
-| `:class` 表达式里的字符串字面量、模板字符串静态部分 | 改写 |
+| `:class` 表达式里的字符串字面量、模板字符串静态部分 | 改写（整段都是工具类时） |
 | `@click` 等其他指令表达式、`{{ }}` 插值里的字符串（函数实参、展示文案） | 不改写（是运行时代码，改了会破坏行为） |
-| `.js` / `.ts` / `.jsx` / `.tsx` 里的字符串字面量、模板字符串静态部分 | 改写 |
+| `.js` / `.ts` / `.jsx` / `.tsx` 里的字符串字面量、模板字符串静态部分 | 改写（整段都是工具类时） |
+| 模板文本、custom block（如 `<i18n>`）的文本 | 不改写（是展示内容，不是类名位置） |
 | 数组下标（`m[1]`、`p[key]`）、泛型、注释、正则字面量、插值表达式 | 不改写 |
-| `<script>` / `<wxs>` 内容、`<style>` 内容、HTML 注释 | 不改写 |
+| `<script>` / `<wxs>` 里的非字符串部分、`<style>` 内容、HTML 注释 | 不改写 |
 
-边界的判定来自代码解析：`.vue` 用 Vue 模板编译器、`.js/.ts/.jsx/.tsx` 用 oxc 解析器先找出可改写的位置，再在其中做别名替换。解析失败的已知类型文件直接跳过改写（宁可漏一个工具类，也不能把脚本或表达式改坏）；只有不认识的文件类型回退为旧行为：整文件正则改写，只跳过 `/* */` 和 `<!-- -->` 注释。
+边界的判定来自代码解析：`.vue` 用 Vue 模板编译器、`.js/.ts/.jsx/.tsx` 用 oxc 解析器先找出可改写的位置，再在其中做别名替换。解析失败的已知类型文件直接跳过改写（宁可漏一个工具类，也不能把脚本或表达式改坏）。只有裸片段、WXML、NVUE、HTML 回退为整文件正则改写，只跳过 `/* */` 和 `<!-- -->` 注释；其他文件类型（如 Markdown、`?vue&type=custom`）直接跳过。
 
-已知取舍：纯 `.ts` 里无法区分「类名字符串」和普通字符串，所以字符串字面量里的工具类一律改写——动态类写法（`:class="'p-2.5 ' + cls"`、公共 `.ts` 里的类名映射表）依赖这个行为，代价是 `obj['p-2.5']` 这类数据 key 也会被改写。`:class` 表达式里的字符串同理：只认 `bind` 指令的 `class`/`className` 参数，其余指令表达式和插值一律不碰，把误伤范围压到最小。
+字符串里的工具类只在可信时改写：带非法字符的 token 必须都是真实工具类。这样类名映射表（`:class="'p-2.5 ' + cls"`、公共 `.ts` 里的 `btnClass = 'p-2.5 text-[#fff]'`）照常处理，自定义类名（`'p-2.5 my-btn'`）不受影响，URL（`'https://a.com/p-2.5'`）整段保持原样。已知取舍：整段就是工具类的数据 key（`obj['p-2.5']`）仍会被改写；纯文案里恰好出现的工具类也会被改写。`:class` 表达式只认 `bind` 指令的 `class`/`className`/`hover-class` 参数，其余指令表达式和插值一律不碰。
+
+非 ASCII 类名（如主题色 `bg-红色`）与 postprocess 使用同一个编码（`bg-32418z33394`）。只在源码或 CSS 一侧编码会让 wxss 匹配不到。
 
 括号外出现 `<` / `>` 的 token 不改写：纯文本模板里 extractor 会把标签残渣并进 token（如 `translate--1/2</text>`），改写它等于改坏源码。`[...]` 里的 `<` / `>` 不受影响，`[&>view]:text-red` 这类用子选择器写的任意变体照常别名（[#115](https://github.com/unocss-applet/unocss-applet/issues/115)）。
 

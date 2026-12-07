@@ -1,7 +1,9 @@
 import type { SourceCodeTransformer } from '@unocss/core'
+import type { AttrEdit } from '../../shared/src'
 import type { TransformerAttributifyOptions } from './types'
 import { isValidSelector } from '@unocss/core'
 import MagicString from 'magic-string'
+import { attributeRE, collapseTagSpacing, createElementRE, scanBracedExpression, splitterRE } from '../../shared/src'
 
 export * from './types'
 
@@ -28,94 +30,7 @@ export * from './types'
  *   不报错）。这是真实 Taro/React 代码里最常见的坑；把这类元素上的工具类挪进字面量
  *   `className="..."` 就能避开。
  */
-const splitterRE = /[\s'"`;]+/g
-// 契约：捕获组 1 必须是完整的属性段——从标签名后的第一个属性开始，到闭合 `/?>` 之前的
-// 最后一个属性为止。下方的属性循环靠 `indexOf(attrSeg)` 算出这个组在整个匹配里的偏移，
-// 再把正则索引从 attrSeg 坐标系换算到整段匹配的坐标系——两处都依赖这个约定。
-// 改这里的正则（加捕获组、裁剪段落）都要重新核对 `segOffset`。
-function genElementRE(ignoreTagPrefixes: string[] = []): RegExp {
-  if (!ignoreTagPrefixes.length)
-    // eslint-disable-next-line regexp/no-super-linear-backtracking, regexp/no-dupe-disjunctions
-    return /<\w(?=.*>)[\w:.$-]*\s(((".*?>?.*?")|.*?)*?)\/?>/gs
-
-  const patterns = ignoreTagPrefixes.flatMap((prefix) => {
-    const baseLower = prefix.toLowerCase()
-    const capitalized = baseLower.charAt(0).toUpperCase() + baseLower.slice(1)
-    const hyphenated = `${baseLower}-`
-
-    return [capitalized, hyphenated]
-  })
-
-  // 走到这里 `ignoreTagPrefixes` 一定非空（上面已经提前返回），每个前缀经过 `flatMap`
-  // 会产出至少 2 项，所以 `patterns` 永远不为空——不需要处理空前瞻分支。
-  const ignorePattern = `(?!${patterns.join('|')})`
-  return new RegExp(`<${ignorePattern}\\w(?=.*>)[\\w:.$-]*\\s(((".*?>?.*?")|.*?)*?)\\/?>`, 'gs')
-}
-// 无引号的 JSX 值用 `\S+` 捕获，会在 `{...}` 表达式容器内的第一个空白处被截断
-// （`{a ? b : c}` → `{a`）。JSX 属性处理会通过下面的 `scanBracedExpression` 重新取出完整
-// 容器；改动这里对值的捕获逻辑时，必须连着这层补救一起核对。
-// eslint-disable-next-line regexp/no-super-linear-backtracking
-const attributeRE = /([[?\w\u00A0-\uFFFF-:()#%.\]]+)(?:\s*=\s*('[^']*'|"[^"]*"|\S+))?/g
-
-/**
- * 跳过属性值里的一段引号内容（`'...'`、`"..."` 或模板字符串 `` `...` ``），返回结束引号
- * 后面那个字符的下标。在这一层，模板字符串被当作单个 token（不解析 `${}` 插值）——
- * 调用方只需要知道字面量在哪结束，这样内部的 `{`/`}` 就不会被算进花括号深度。
- * 引号没在 `end` 之前闭合时返回 `null`。
- */
-function skipQuoted(seg: string, quoteStart: number, end: number): number | null {
-  const quote = seg[quoteStart]
-  for (let i = quoteStart + 1; i < end; i++) {
-    if (seg[i] === '\\') {
-      i++ // 跳过转义字符
-      continue
-    }
-    if (seg[i] === quote)
-      return i + 1
-  }
-  return null
-}
-
-/**
- * 从 `braceStart` 开始，扫描 `seg[braceStart..end)` 里配平的 `{...}` 表达式。
- *
- * `attributeRE` 用 `\S+` 捕获无引号的 JSX 值，会在 `{...}` 表达式容器内的第一个空白处被
- * 截断（比如 `{cond ? 'a' : 'b'}` → `{cond`）。这里通过配对花括号重新取出完整容器，
- * 返回包含两侧花括号的 `{...}` 片段；花括号不配平（源码被截断）时返回 `null`。
- *
- * 表达式里的字符串/模板字面量通过 `skipQuoted` 跳过，所以字面量里的花括号（比如
- * `'}'`、`${obj}`）不会干扰深度计数。嵌套模板的 `${...}` 插值仍然没有完整解析——插值
- * 表达式里出现 `}` 还是可能算错配平——但这种写法在 className 表达式里足够少见，
- * 这一层在实际使用中够用了。
- */
-function scanBracedExpression(seg: string, braceStart: number, end: number): string | null {
-  if (seg[braceStart] !== '{')
-    return null
-  let depth = 0
-  for (let i = braceStart; i < end; i++) {
-    const ch = seg[i]
-    if (ch === '\'' || ch === '"' || ch === '`') {
-      const after = skipQuoted(seg, i, end)
-      if (after === null)
-        return null
-      i = after - 1 // for 循环的 ++ 会把 i 带到结束引号的下一个字符
-      continue
-    }
-    if (ch === '{') {
-      depth++
-    }
-    else if (ch === '}') {
-      depth--
-      if (depth === 0)
-        return seg.slice(braceStart, i + 1)
-    }
-  }
-  return null
-}
-
-/** 一条待应用的位置编辑：把 `matchStrTemp` 的 `[start, end)` 替换为 `replacement`。 */
-interface AttrEdit { start: number, end: number, replacement: string }
-
+// 标记解析由 `shared/src/markup.ts` 实现。元素正则的契约见该文件。
 const defaultIgnoreAttributes = ['placeholder', 'setup', 'lang', 'scoped']
 
 export function transformerAttributify(options: TransformerAttributifyOptions = {}): SourceCodeTransformer {
@@ -124,7 +39,7 @@ export function transformerAttributify(options: TransformerAttributifyOptions = 
   const prefix = options.prefix ?? 'un-'
   const prefixedOnly = options.prefixedOnly ?? false
   const deleteAttributes = options.deleteAttributes ?? true
-  const elementRE = genElementRE(options.ignoreTagPrefixes ?? [])
+  const elementRE = createElementRE(options.ignoreTagPrefixes ?? [])
 
   return {
     name: 'transformer-attributify',
@@ -390,61 +305,8 @@ export function transformerAttributify(options: TransformerAttributifyOptions = 
           for (const { start: eStart, end: eEnd, replacement: eRep } of edits)
             matchStrTemp = `${matchStrTemp.slice(0, eStart)}${eRep}${matchStrTemp.slice(eEnd)}`
 
-          // 属性删除会留下原来分隔属性用的空白，连续删除会在标签头部产生连续空格，还会在
-          // 闭合 `>`/`/>` 前留一个尾随空格。把连续空白折叠成单个空格，并整个丢掉尾随的那段
-          // ——但只处理引号属性值和 JSX `{...}` 表达式容器之外的部分：这两处可能合法地包含
-          // 多个空格（或其他对空白敏感的内容），必须逐字节保留。把花括号表达式整体原样拷贝
-          // 也顺带保护了里面嵌套的模板字符串（比如本 transformer 生成的
-          // `className={`${expr} m-2`}`），它自己的反引号字符串没法可靠跟踪，因为 `${...}`
-          // 插值里可能有不配平的引号。逐字符扫描，跟踪引号和花括号状态；O(标签长度)，
-          // 标签都很短。
-          let collapsed = ''
-          let runStart = -1
-          const flushRun = (): void => {
-            if (runStart !== -1) {
-              collapsed += ' '
-              runStart = -1
-            }
-          }
-          for (let i = 0; i < matchStrTemp.length; i++) {
-            const ch = matchStrTemp[i]!
-            if (ch === '\'' || ch === '"') {
-              flushRun()
-              const close = matchStrTemp.indexOf(ch, i + 1)
-              collapsed += matchStrTemp.slice(i, close === -1 ? matchStrTemp.length : close + 1)
-              i = close === -1 ? matchStrTemp.length - 1 : close
-              continue
-            }
-            if (ch === '{') {
-              // 把配平的 `{...}` 表达式原样拷贝，跳过内部的引号段落，这样字符串里的 `}`
-              // 不会弄乱深度。这里的花括号检测是尽力而为：`${...}` 插值里的 `}` 没有建模，
-              // 但这种写法在 className 表达式里很少见，最坏结果是表达式没被折叠（少了一次
-              // 折叠），不会把内容改坏。
-              flushRun()
-              const close = scanBracedExpression(matchStrTemp, i, matchStrTemp.length)
-              if (close) {
-                collapsed += close
-                i += close.length - 1
-                continue
-              }
-              // 不配平——退回逐字符处理，宁可少折叠也不截断
-            }
-            if (/\s/.test(ch)) {
-              if (runStart === -1)
-                runStart = i
-            }
-            else {
-              flushRun()
-              collapsed += ch
-            }
-          }
-          // 这里故意不 flush 尾随的空白段——这样才能丢掉属性删除后留在闭合 `>`/`/>` 前
-          // 的孤儿空格。
-          matchStrTemp = collapsed
-          // 去掉最后一个属性和非自闭合 `>` 之间的多余空格
-          // （如 `<div class="x" >` -> `<div class="x">`）。自闭合 `/>` 保留空格——
-          // `<div />` 在 Vue 和 JSX 里都是惯用写法。
-          matchStrTemp = matchStrTemp.replace(/(["'}])\s+(>)$/, '$1$2')
+          // 属性删除会留下孤立空白。折叠规则见 `shared/src/markup.ts`。
+          matchStrTemp = collapseTagSpacing(matchStrTemp)
 
           // 原本没有 class 属性时注入一个。放在上面的编辑和折叠之后做，插入位置基于当前的
           // matchStrTemp 计算，而不是原始字符串——否则触及闭合 `>` 的删除会让插入点落进

@@ -2,7 +2,9 @@
 
 uni-app-x 蒸汽模式（App 平台）的预设。只包 wind3。只输出 App 能编译的 CSS。
 
-## 四条不变量
+## 五条不变量
+
+**`.uvue` 的扫描范围由用户配置决定。** `@unocss/vite` 和 `@unocss/cli` 只读用户配置的 `content.pipeline.include`。预设无法把 `.uvue` 加进去。README 的配置示例必须保留 `content.pipeline.include`。改动这段行为前先跑真实集成。
 
 **选择器守卫在 postprocess 里返回 `[]`。** 返回值是空数组时，这条 util 被丢弃（`packages-engine/core/src/generator.ts` 的 reduce 分支）。不要保留非法选择器。App 编译会直接报错。选择器白名单是 `page`、`.class`、`.a.b`、`.a,.b`。父级只允许 `prefers-color-scheme`。
 

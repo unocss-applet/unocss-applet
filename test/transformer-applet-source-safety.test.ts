@@ -253,7 +253,7 @@ describe('transformer-applet: UnoCSS capability boundary', () => {
 
   it('cjk inside an arbitrary value is aliased and encoded to char codes', async () => {
     expect(await transform(`<view class="content-['你好']" />`, 'src/foo.vue'))
-      .toBe(`<view class="content-_lbracket__apostrophe_2032022909_apostrophe__rbracket_" />`)
+      .toBe(`<view class="content-_lbracket__apostrophe_20320z22909_apostrophe__rbracket_" />`)
   })
 
   // 含 `=` 的过滤器（括号里的 `=` 不算）现在会照常别名化这个 token，与 preset 的
@@ -884,5 +884,80 @@ describe('transformer-applet: hand-written hover-class is a class-name position'
   it('hand-written hover-class value is aliased', async () => {
     expect(await transform(`<view hover-class="p-2.5" />`, 'x.vue'))
       .toBe(`<view hover-class="p-2_dot_5" />`)
+  })
+})
+
+describe('transformer-applet: 非类名内容不改写', () => {
+  it('模板文本和 custom block 保持原样', async () => {
+    const code = [
+      '<template><text>use p-2.5 here</text><view class="p-2.5" /></template>',
+      '<i18n>',
+      '{ "hint": "use p-2.5 here" }',
+      '</i18n>',
+    ].join('\n')
+    expect(await transform(code, 'src/page.vue')).toBe([
+      '<template><text>use p-2.5 here</text><view class="p-2_dot_5" /></template>',
+      '<i18n>',
+      '{ "hint": "use p-2.5 here" }',
+      '</i18n>',
+    ].join('\n'))
+  })
+
+  it('普通 URL 不改写，类名列表和自定义类名照常处理', async () => {
+    const url = 'const url = "https://a.com/p-2.5"'
+    expect(await transform(url, 'src/foo.ts')).toBe(url)
+    expect(await transform('const cls = "p-2.5 my-btn"', 'src/foo.ts'))
+      .toBe('const cls = "p-2_dot_5 my-btn"')
+    expect(await transform('const cls = "p-2.5 text-[#fff]"', 'src/foo.ts'))
+      .toBe('const cls = "p-2_dot_5 text-_lbracket__hash_fff_rbracket_"')
+  })
+
+  it('无法识别的 Markdown 和 custom block 子模块直接跳过', async () => {
+    const md = 'Use `p-2.5` for padding.'
+    expect(await transform(md, 'docs/guide.md')).toBe(md)
+    const custom = '{ "hint": "p-2.5" }'
+    expect(await transform(custom, 'src/page.vue?vue&type=custom&index=0&lang.json')).toBe(custom)
+  })
+})
+
+describe('transformer-applet: 非 ASCII 类名闭环', () => {
+  it('主题色的中文名在源码和 CSS 里使用同一个别名', async () => {
+    const uno = await createGenerator({
+      presets: [presetApplet()],
+      theme: { colors: { 红色: '#ff0000' } },
+    })
+    const s = new MagicString('<view class="bg-红色" />')
+    await transformerApplet().transform(s, 'src/foo.vue', { uno, tokens: new Set() } as UnocssPluginContext)
+    expect(s.toString()).toBe('<view class="bg-32418z33394" />')
+    const { css } = await uno.generate(s.toString(), { preflights: false })
+    expect(css).toContain('.bg-32418z33394')
+    expect(css).not.toContain('红色')
+  })
+
+  it('中文 shortcut 的 dark 选择器也编码', async () => {
+    const uno = await createGenerator({
+      presets: [presetApplet()],
+      shortcuts: { '某-bg': 'bg-black dark:bg-white' },
+    })
+    const { css } = await uno.generate('某-bg', { preflights: false })
+    expect(css).toContain('.26576-bg')
+    expect(css).toContain('.dark .26576-bg')
+    expect(css).not.toContain('某')
+  })
+})
+
+describe('transformer-applet: shortcut 不重复注册', () => {
+  it('同一个别名重复 transform 只注册一次', async () => {
+    const uno = await createGenerator({ presets: [presetApplet()] })
+    const transformer = transformerApplet()
+    const run = async (): Promise<void> => {
+      const s = new MagicString('<view class="p-2.5" />')
+      await transformer.transform(s, 'src/foo.vue', { uno, tokens: new Set() } as UnocssPluginContext)
+    }
+    await run()
+    const aliasEntries = (): number => uno.config.shortcuts.filter(entry => entry[0] === 'p-2_dot_5').length
+    expect(aliasEntries()).toBe(1)
+    await run()
+    expect(aliasEntries()).toBe(1)
   })
 })
