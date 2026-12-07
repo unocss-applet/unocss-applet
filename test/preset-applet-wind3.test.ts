@@ -103,6 +103,16 @@ describe('preset-applet-wind3', () => {
     expect(prefixedCss).not.toContain('--un-translate-x')
   })
 
+  it('通配变体只匹配开头的 `*`，并展开成元素列表', async () => {
+    const { css } = await uno.generate(`*:p-2 bg-[url(*:x)] content-['*:']`, { preflights: false })
+    // `*:` 前缀展开成内置组件，不留下 `> *`
+    expect(css).toContain('>view,')
+    expect(css).not.toContain('> *')
+    // 方括号里的 `*:` 不是通配变体，选择器不能带子元素列表
+    expect(css).not.toMatch(/url_lparen__asterisk__colon_x_rparen__rbracket_>view/)
+    expect(css).not.toMatch(/apostrophe__asterisk__colon__apostrophe__rbracket_>view/)
+  })
+
   it('自动注册的 transformer 不重复', async () => {
     const generated = await createGenerator({
       presets: [presetApplet()],

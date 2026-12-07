@@ -52,20 +52,19 @@ export function variantWildcard(options: PresetAppletOptions): Variant<Theme>[] 
   const wildcardElements = options?.wildcardElements ?? ['view', 'button', 'text', 'image']
 
   return [
-    (matcher) => {
+    (matcher, ctx) => {
       if (matcher.startsWith('_'))
         return
 
-      if (/\*:.*/.test(matcher)) {
+      // 必须锚定开头，并自己消费 `*` 和分隔符。
+      // 旧实现用不锚定的 `\*:` 匹配，`bg-[url(*:x)]` 和 `content-['*:']` 会被误判成通配变体。
+      // 不消费前缀时，上游的 `*` 变体还会再处理一次，末尾会多出 `> *`。
+      for (const separator of ctx.generator.config.separators) {
+        if (!matcher.startsWith(`*${separator}`))
+          continue
         return {
-          matcher,
-          selector: (input) => {
-            // 去掉上游 variant 生成的末尾 `> *`（或 `>*`）。
-            // 再展开成明确的组件列表。小程序 wxss 才能解析。
-            const newInput = input.replace(/\s?>\s?\*/g, '')
-            const selectors = wildcardElements.map(el => `${newInput}>${el}`)
-            return selectors.join(',')
-          },
+          matcher: matcher.slice(separator.length + 1),
+          selector: input => wildcardElements.map(el => `${input}>${el}`).join(','),
         }
       }
     },
