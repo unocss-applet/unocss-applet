@@ -31,6 +31,23 @@ async function transform(code: string, transformer: SourceCodeTransformer, id: s
   return s.toString()
 }
 
+describe('transformer-attributify: value forms', () => {
+  it('keeps a prefix that is not at the start of the attribute name', async () => {
+    const result = await transform('<view text-un-red mt-2 />', transformerAttributify(), 'x.vue')
+    expect(result).toBe('<view text-un-red class="mt-2"/>')
+  })
+
+  it('supports several variant layers in one value', async () => {
+    const result = await transform('<view text="dark:hover:red" />', transformerAttributify(), 'x.vue')
+    expect(result).toBe('<view class="dark:hover:text-red"/>')
+  })
+
+  it('keeps arbitrary values that contain a colon', async () => {
+    const result = await transform('<view bg="[url(http://x)]" />', transformerAttributify(), 'x.vue')
+    expect(result).toBe('<view class="bg-[url(http://x)]"/>')
+  })
+})
+
 describe('transformer-attributify: tag-attribute separator', () => {
   // `<view` 与第一个属性之间是换行/制表符时，segOffset 必须按第一个空白定位；
   // 旧实现 `indexOf(' ')` 会返回 -1，所有下标错位到标签名上把标签改坏（与 hover 修复同源）
@@ -271,10 +288,11 @@ describe('transformer-attributify (jsx)', async () => {
     })
   })
 
-  // 已记录的局限：`elementRE` 的 `(?=.*>)` lookahead 把 JSX 表达式里的第一个 `>` 当成标签
-  // 的收尾 `>`，元素只匹配到那个 `>` 为止然后被静默跳过——上面的工具类不会报错地丢掉。
-  // 真实代码里的箭头函数（`onClick={() => fn()}`）和比较运算符（`disabled={a > b}`）都会
-  // 踩到。这些测试锁定当前的「不处理」行为：以后改这个正则的人必须明确决定是保留还是修复。
+  // 已记录的局限：扫描器不解析 JSX 表达式容器。
+  // 表达式里的第一个 `>` 会被当成标签结束。元素只匹配到那里，然后被静默跳过。
+  // 元素上的工具类会丢失，不报错。
+  // 真实代码里的箭头函数（`onClick={() => fn()}`）和比较运算符（`disabled={a > b}`）都会踩到。
+  // 这些测试锁定当前的「不处理」行为。修改扫描器的人必须明确决定保留还是修复。
   describe('attribute expression containing `>` is silently skipped', () => {
     it('arrow function prop drops the utility on the same element', async () => {
       const transformer = transformerAttributify()

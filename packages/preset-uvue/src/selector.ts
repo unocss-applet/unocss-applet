@@ -1,7 +1,7 @@
 import { encodeStrictClass } from '../../shared/src'
 
-// uni-app-x App 的 class 选择器只接受 A-Z、a-z、0-9、_、-。本文件使用白名单。
-// 黑名单会漏字符。
+// uni-app-x App 的 class 选择器只接受 A-Z、a-z、0-9、_、-。
+// 本文件使用白名单。黑名单会漏字符。
 const ALLOWED_CLASS_CHAR = /^[\w-]$/
 // App 平台只支持 prefers-color-scheme 媒体查询。蒸汽模式需要 HBuilderX 5.25+。
 const COLOR_SCHEME_MEDIA = /^@media\s+(?:not\s+)?\(\s*prefers-color-scheme\s*:\s*(?:dark|light)\s*\)$/
@@ -73,7 +73,7 @@ export function isValidUvueSelector(selector: string): boolean {
 }
 
 /**
- * `parent` 只能是由 `$$` 分隔的 prefers-color-scheme 媒体查询。
+ * parent 只能是由 `$$` 分隔的 prefers-color-scheme 媒体查询。
  * `.dark` 作用域会生成后代选择器。App 不支持这种选择器。直接拒绝。
  */
 export function isValidUvueParent(parent: string | undefined): boolean {
@@ -88,7 +88,8 @@ export function isValidUvueParent(parent: string | undefined): boolean {
 /**
  * 把选择器里的类名编码成 App 可用的字符。
  * 编码规则与 transformerApplet({ strict: true }) 一致。
- * 转义字符先还原。非 ASCII 字符按字符编码。`.` 和 `,` 等选择器语法保持原样。
+ * 转义字符先还原。非 ASCII 字符按字符编码。
+ * `.` 和 `,` 等选择器语法保持原样。
  */
 export function encodeUvueSelector(selector: string): string {
   return splitSelector(selector).map((part) => {

@@ -46,13 +46,15 @@ App 平台使用原生渲染。CSS 规则和 Web、小程序不同。preset 只�
 
 ## 版本支持
 
-`unocss-applet` 当前验证的 UnoCSS 版本是 [`66.13.1`](https://github.com/unocss/unocss/releases/tag/v66.13.1)。`66.13.0` 与 `66.13.1` 均已确认支持。`peerDependencies.unocss` 允许下游使用 `>=66.10.1 <66.14.0`，也就是 66.10 到 66.13 之间的任意版本。
+`unocss-applet` 当前验证的 UnoCSS 版本是 [`66.14.0`](https://github.com/unocss/unocss/releases/tag/v66.14.0)。`66.13.0`、`66.13.1` 与 `66.14.0` 均已确认支持。`peerDependencies.unocss` 允许下游使用 `>=66.10.1 <66.15.0`，即 66.10 到 66.14 之间的任意版本。
 
-- 本仓库的开发与测试环境（monorepo catalog）保持 `~66.13.0`，当前解析到 `66.13.1`。下游按自己的需要取区间内的版本。超出区间时，装包工具会给出 peer 警告。
-- 66.10.1、66.12.0、66.13.0 与 66.13.1 下 wind3 的生成结果逐字节相同，`test/assets/output/preset-wind3-targets.css` 在升级时没有变化。wind4 有差异：66.11 起规则排序不再受 token 顺序影响，66.12 起任意 CSS 变量颜色直接输出 `var(--x)`（不再包一层 `color-mix`）、`order-first` 改成 `-9999`，66.13 起主题变量按 key 排序输出、`contain-*` 的变量名按 `size` / `layout` / `paint` / `style` 归一且引用处带 `var(--x, )` 兜底，66.13.1 起默认 `variantApplyOrder: 'left-to-right'`（叠写变体按书写顺序应用，与 Tailwind v4 一致）、容器查询输出 `@container (width >= 24rem)`、`touch-action` 的变量引用带 `var(--x,)` 兜底、渐变角度值去掉多余分号（[#5332](https://github.com/unocss/unocss/pull/5332)、[#5491](https://github.com/unocss/unocss/pull/5491)、[#5489](https://github.com/unocss/unocss/pull/5489)、[#5487](https://github.com/unocss/unocss/pull/5487)）。这些都是上游的有意变更，快照已同步。
-- 需要 Node.js `>= 22.12`：本包 `transformer-attributify` / `transformer-hover` 的运行时依赖 `magic-string@1.x` 仅提供 ESM 入口，构建工具在 CJS 链上加载它（如 Taro webpack 的 `@unocss/webpack`）依赖 Node 22.12 起默认支持的 `require(esm)`。
-- **Taro（Webpack/CJS 链路）已知上游缺陷**：unocss 自 66.8 起，`@unocss/webpack` 的 CJS 产物外部依赖 ESM-only 的 `magic-string@1.x`，且其打包 interop 在 `require(esm)` 返回的命名空间上取错 default，构建时报 `magic_string.default is not a constructor`（uni-app/Vite 走 ESM 入口，不受影响）。本仓库以 [`patches/@unocss__webpack@66.13.1.patch`](./patches/@unocss__webpack@66.13.1.patch) 修复 Taro 示例构建（CI 会构建 `build:taro:weapp` / `build:taro:h5`），上游修复后移除；直接使用 `@unocss/webpack@66.8+` 的 Taro 项目会命中同样问题，可参考该补丁处理。补丁改的是产物里的 chunk 文件，文件名跟着版本变（66.10.1 是 `dist/unplugin-DZWdE8SL.cjs`，66.12.0 是 `dist/unplugin-BGwGRfkV.cjs`，66.13.0 是 `dist/unplugin-3TNVNVlj.cjs`，66.13.1 是 `dist/unplugin-CLLHKpKf.cjs`），升级时要用 `pnpm patch` 重新生成，只改 `patchedDependencies` 里的版本号会让补丁失配。
-- 下表矩阵基于 66.13.1 验证；上游 minor/patch 升级通常兼容，主版本升级需重新验证。
+- 本仓库的开发与测试环境使用 `~66.14.0`。catalog 当前解析到 `66.14.0`。下游按需要取区间内的版本。超出区间时，装包工具给出 peer 警告。
+- wind3 的生成结果在 66.10.1 到 66.14.0 之间逐字节相同。`test/assets/output/preset-wind3-targets.css` 在本次升级中没有变化。
+- wind4 的生成结果有差异。66.11 起，规则排序不再受 token 顺序影响。66.12 起，任意 CSS 变量颜色直接输出 `var(--x)`。`order-first` 改为 `-9999`。66.13 起，主题变量按 key 排序。`contain-*` 的变量名按 `size` / `layout` / `paint` / `style` 归一。66.13.1 起，默认 `variantApplyOrder: 'left-to-right'`。容器查询输出 `@container (width >= 24rem)`。66.14.0 起，支持裸 `data-*` 变体。data/aria 属性值在需要时加引号。`test/assets/output/preset-wind4-targets.css` 因此新增 2 条 `data-dropdown` 规则。
+- 66.14.0 包含上游引擎的性能优化（token 解析、规则与变体分派、CSS 生成）。本仓库不依赖这些内部实现。
+- 需要 Node.js `>= 22.12`。原因：本包 `transformer-attributify` / `transformer-hover` 的运行时依赖 `magic-string@1.x` 只提供 ESM 入口。CJS 链路（如 Taro webpack 的 `@unocss/webpack`）依赖 Node 22.12 起默认支持的 `require(esm)`。
+- **Taro（Webpack/CJS 链路）已知上游缺陷**：unocss 自 66.8 起，`@unocss/webpack` 的 CJS 产物外部依赖 ESM-only 的 `magic-string@1.x`。它的 interop 在 `require(esm)` 返回的命名空间上取错 default。构建报 `magic_string.default is not a constructor`。uni-app/Vite 走 ESM 入口，不受影响。本仓库用 [`patches/@unocss__webpack@66.14.0.patch`](./patches/@unocss__webpack@66.14.0.patch) 修复 Taro 示例构建。CI 会构建 `build:taro:weapp` / `build:taro:h5`。上游修复后删除该补丁。直接使用 `@unocss/webpack@66.8+` 的 Taro 项目会命中同样问题。可参考该补丁处理。补丁改的是产物里的 chunk 文件。文件名跟着版本变（66.10.1 是 `dist/unplugin-DZWdE8SL.cjs`，66.12.0 是 `dist/unplugin-BGwGRfkV.cjs`，66.13.0 是 `dist/unplugin-3TNVNVlj.cjs`，66.13.1 是 `dist/unplugin-CLLHKpKf.cjs`，66.14.0 是 `dist/unplugin-DmM91Spx.cjs`）。升级时用 `pnpm patch` 重新生成。只改 `patchedDependencies` 里的版本号会让补丁失配。
+- 下表矩阵基于 66.14.0 验证。上游 minor/patch 升级通常兼容。主版本升级需重新验证。
 - 下方各 preset/transformer 的「支持 / 部分支持 / 不支持」结论均针对此版本。
 
 ### unocss-applet 与 UnoCSS / Node.js 版本对应
@@ -61,16 +63,18 @@ App 平台使用原生渲染。CSS 规则和 Web、小程序不同。preset 只�
 
 | unocss-applet | unocss | Node.js | 说明 |
 | --- | --- | --- | --- |
-| `0.16.3` | `>=66.10.1 <66.14.0` | `>=22.12` | 验证基于 66.13.1；catalog 保持 `~66.13.0`；修复 wind4 的 `important` 与 `variablePrefix`，保留上游 postprocess。 |
-| `0.16.2` | `>=66.10.1 <66.14.0` | `>=22.12` | 验证基于 66.13.0；wind4 快照随上游主题变量排序与 `contain-*` 修复同步，peer 上限放宽到 `<66.14.0`。 |
-| `0.16.1` | `>=66.10.1 <66.13.0` | `>=22.12` | 修复 `[&>view]:` 这类含 `>` 的任意变体被丢弃（[#115](https://github.com/unocss-applet/unocss-applet/issues/115)），依赖与 peer 范围同 `0.16.0`。 |
-| `0.16.0` | `>=66.10.1 <66.13.0` | `>=22.12` | peer 从 `~66.10.1` 改为区间，验证基于 66.12.0。 |
-| `0.15.0` – `0.15.1` | `~66.10.1` | `>=22.12` | 本包 `engines.node` 声明。 |
-| `0.14.0` | `~66.8.1` | `>=22.12` | 本包 `engines.node` 声明。 |
-| `0.13.8` | `~66.7.5` | 未声明 | 0.14.0 前未声明 `engines`，发布基于 Node 22 LTS。 |
-| `0.13.0` – `0.13.7` | `~66.7.4` | 未声明 | 0.13.0 起 peerDependencies 从 `>=66.0.0` 收紧为 `~66.7.4`；上游发布包自 66.7.0 起不再声明 `engines`。 |
-| `0.12.2` | `>=66.0.0` | `>=14`（上游声明） | 0.12.x 唯一发布版，实际开发/测试基于 66.4。 |
-| `0.10.0` – `0.11.0` | `>=66.0.0` | `>=14`（上游声明） | 实际开发/测试基于 66.0。 |
+| `0.18.0` | `>=66.10.1 <66.15.0` | `>=22.12` | 验证基于 66.14.0；catalog 升到 `~66.14.0`；源码改写改为单次正则匹配与按 span 提取，大文件约快 20 倍；修复 attributify 的多层变体值和属性名中间前缀。 |
+| `0.17.0` | `>=66.10.1 <66.14.0` | `>=22.12` | 验证基于 66.13.1；新增 `@unocss-applet/preset-uvue`；strict 类名编码；加固类名别名与 uvue 扫描。 |
+| `0.16.3` | `>=66.10.1 <66.14.0` | `>=22.12` | 验证基于 66.13.1；修复 wind4 的 `important` 与 `variablePrefix`，保留上游 postprocess。 |
+| `0.16.2` | `>=66.10.1 <66.14.0` | `>=22.12` | 验证基于 66.13.0；wind4 快照随上游主题变量排序与 `contain-*` 修复同步。 |
+| `0.16.1` | `>=66.10.1 <66.13.0` | `>=22.12` | 修复 `[&>view]:` 这类含 `>` 的任意变体被丢弃（[#115](https://github.com/unocss-applet/unocss-applet/issues/115)）。 |
+| `0.16.0` | `>=66.10.1 <66.13.0` | `>=22.12` | peer 从 `~66.10.1` 改为区间。验证基于 66.12.0。 |
+| `0.15.0` – `0.15.1` | `~66.10.1` | `>=22.12` | 本包声明 `engines.node`。 |
+| `0.14.0` | `~66.8.1` | `>=22.12` | 本包声明 `engines.node`。 |
+| `0.13.8` | `~66.7.5` | 未声明 | 0.14.0 前未声明 `engines`。发布基于 Node 22 LTS。 |
+| `0.13.0` – `0.13.7` | `~66.7.4` | 未声明 | 0.13.0 起 peerDependencies 从 `>=66.0.0` 收紧为 `~66.7.4`。上游发布包自 66.7.0 起不再声明 `engines`。 |
+| `0.12.2` | `>=66.0.0` | `>=14`（上游声明） | 0.12.x 唯一发布版。实际开发与测试基于 66.4。 |
+| `0.10.0` – `0.11.0` | `>=66.0.0` | `>=14`（上游声明） | 实际开发与测试基于 66.0。 |
 | `0.8.3` – `0.9.0` | `>=0.62` | `>=14`（上游声明） | 发布环境 Node 18。 |
 | `0.8.0` – `0.8.2` | `>=0.59` | `>=14`（上游声明） | |
 | `< 0.8.0` | — | — | 未声明 `peerDependencies.unocss`。 |

@@ -1,9 +1,9 @@
 /**
  * Markup helpers for `transformer-hover` and `transformer-attributify`.
  *
- * Both transformers use a regular expression to find tags. The expression is
- * not a full parser. Keep the helpers in one place so both transformers read
- * markup in the same way.
+ * Both transformers read tags with the same scanner.
+ * The scanner is not a full parser. Keep the helpers here so both transformers
+ * read markup in the same way.
  */
 
 /** Splits a class value into tokens. */
@@ -18,26 +18,87 @@ export const splitterRE = /[\s'"`;]+/g
 // eslint-disable-next-line regexp/no-super-linear-backtracking
 export const attributeRE = /([[?\w\u00A0-\uFFFF-:()#%.\]]+)(?:\s*=\s*('[^']*'|"[^"]*"|\S+))?/g
 
-/**
- * Builds the element pattern.
- *
- * Capture group 1 must be the attribute segment: from the first attribute
- * after the tag name to the last attribute before the closing `/?>`. The
- * callers use this contract to map attribute offsets back to the full match.
- */
-export function createElementRE(ignoreTagPrefixes: string[] = []): RegExp {
-  if (!ignoreTagPrefixes.length)
-    // eslint-disable-next-line regexp/no-super-linear-backtracking, regexp/no-dupe-disjunctions
-    return /<\w(?=.*>)[\w:.$-]*\s(((".*?>?.*?")|.*?)*?)\/?>/gs
+/** One tag found in the source. */
+export interface ElementMatch {
+  /** Offset of the opening `<`. */
+  index: number
+  /** The whole tag, from `<` to `>`. */
+  text: string
+  /** Attribute segment: first attribute to the last one before `/>`. */
+  attrSeg: string
+  /** Offset of `attrSeg` inside `text`. */
+  attrOffset: number
+}
 
-  const patterns = ignoreTagPrefixes.flatMap((prefix) => {
-    const baseLower = prefix.toLowerCase()
-    const capitalized = baseLower.charAt(0).toUpperCase() + baseLower.slice(1)
-    const hyphenated = `${baseLower}-`
-    return [capitalized, hyphenated]
-  })
-  const ignorePattern = `(?!${patterns.join('|')})`
-  return new RegExp(`<${ignorePattern}\\w(?=.*>)[\\w:.$-]*\\s(((".*?>?.*?")|.*?)*?)\\/?>`, 'gs')
+const TAG_NAME_CHAR = /[\w:.$-]/
+const WORD_CHAR = /\w/
+const SPACE_CHAR = /\s/
+
+/**
+ * Finds tags with at least one attribute.
+ *
+ * This replaces the old element regex. The regex backtracked on every tag and
+ * ran in quadratic time on large files. The scan is linear.
+ *
+ * The rules match the old regex:
+ * - A tag starts with `<` plus a word character.
+ * - The tag name ends at the first whitespace.
+ * - The attribute segment ends at the first `>` outside double quotes.
+ * - A tag without an attribute is not a match.
+ * - `ignoreTagPrefixes` skips tags like `UniIcon` and `uni-icon`.
+ */
+export function matchElements(code: string, ignoreTagPrefixes: string[] = []): ElementMatch[] {
+  const matches: ElementMatch[] = []
+  const ignored: string[] = []
+  for (const prefix of ignoreTagPrefixes) {
+    const base = prefix.toLowerCase()
+    ignored.push(base.charAt(0).toUpperCase() + base.slice(1), `${base}-`)
+  }
+
+  let pos = 0
+  while (pos < code.length) {
+    pos = code.indexOf('<', pos)
+    if (pos === -1)
+      break
+    let i = pos + 1
+    if (!WORD_CHAR.test(code[i] ?? '')) {
+      pos++
+      continue
+    }
+    if (ignored.some(prefix => code.startsWith(prefix, i))) {
+      pos++
+      continue
+    }
+    i++
+    while (i < code.length && TAG_NAME_CHAR.test(code[i]!))
+      i++
+    if (!SPACE_CHAR.test(code[i] ?? '')) {
+      pos++
+      continue
+    }
+    const attrOffset = i + 1 - pos
+    i = pos + attrOffset
+    let inQuote = false
+    while (i < code.length) {
+      const ch = code[i]
+      if (ch === '"')
+        inQuote = !inQuote
+      else if (ch === '>' && !inQuote)
+        break
+      i++
+    }
+    if (i >= code.length)
+      break
+    const selfClosing = code[i - 1] === '/'
+    matches.push({
+      index: pos,
+      text: code.slice(pos, i + 1),
+      attrSeg: code.slice(pos + attrOffset, selfClosing ? i - 1 : i),
+      attrOffset,
+    })
+    pos = i + 1
+  }
+  return matches
 }
 
 /**

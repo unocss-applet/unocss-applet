@@ -20,7 +20,7 @@
 - [unocss-applet](https://github.com/unocss-applet/unocss-applet/tree/main/packages/unocss-applet) - 主包，聚合所有预设和插件，完整使用文档见[其 README](./packages/unocss-applet)。
 - [@unocss-applet/preset-applet](https://github.com/unocss-applet/unocss-applet/tree/main/packages/preset-applet) - 默认预设，包裹 `@unocss/preset-wind3`（默认）/ `@unocss/preset-wind4`。
 - [@unocss-applet/preset-uvue](https://github.com/unocss-applet/unocss-applet/tree/main/packages/preset-uvue) - uni-app-x 蒸汽模式（App 平台）预设，只输出 App 能编译的 CSS。
-- [@unocss-applet/preset-rem-rpx](https://github.com/unocss-applet/unocss-applet/tree/main/packages/preset-rem-rpx) - 转换rem <=> rpx的工具。
+- [@unocss-applet/preset-rem-rpx](https://github.com/unocss-applet/unocss-applet/tree/main/packages/preset-rem-rpx) - 在 rem 和 rpx 之间转换。
 - [@unocss-applet/transformer-attributify](https://github.com/unocss-applet/unocss-applet/tree/main/packages/transformer-attributify) - 为小程序启用 Attributify 模式。
 - [@unocss-applet/transformer-hover](https://github.com/unocss-applet/unocss-applet/tree/main/packages/transformer-hover) - 把 `hover:` 工具类改写到原生 `hover-class` 属性。
 - [@unocss-applet/reset](https://github.com/unocss-applet/unocss-applet/tree/main/packages/reset) - CSS 样式重置集合。
@@ -37,7 +37,7 @@ pnpm add unocss-applet -D # with pnpm
 
 ## 兼容性
 
-`unocss-applet` 当前验证的 UnoCSS 版本是 `66.13.1`，同时支持 `66.13.0`。`peerDependencies` 允许 `>=66.10.1 <66.14.0`。需要 Node.js `>= 22.12`。
+`unocss-applet` 当前验证的 UnoCSS 版本是 `66.14.0`。`66.13.0`、`66.13.1` 与 `66.14.0` 均已确认支持。`peerDependencies` 允许 `>=66.10.1 <66.15.0`。需要 Node.js `>= 22.12`。
 
 ## 使用
 
@@ -57,13 +57,16 @@ export default defineConfig({
 })
 ```
 
-小程序 / H5 的分支配置、uni-app 与 Taro 的平台接入、各选项的完整说明，请阅读主包 [packages/unocss-applet](./packages/unocss-applet) 的文档。
+小程序 / H5 的分支配置、uni-app 与 Taro 的平台接入、各选项的完整说明见主包 [packages/unocss-applet](./packages/unocss-applet) 的文档。
 
-上面示例带上了 `transformerAttributify`。上游作者建议默认写字面 `class`，attributify 留给已有代码或团队明确约定的场景，取舍见 [COMPATIBILITY.md](./COMPATIBILITY.md) 的「关于 attributify 的写法建议」。
+上面的示例包含 `transformerAttributify`。
+上游作者建议默认写字面 `class`。
+attributify 留给已有代码或团队明确约定的场景。
+取舍见 [COMPATIBILITY.md](./COMPATIBILITY.md) 的「关于 attributify 的写法建议」。
 
 ## 示例
 
-仓库内集成示例（均启用了上游 `presetIcons`）：
+仓库内集成示例。两套示例都启用了上游 `presetIcons`：
 
 - [`examples/uni-app`](./examples/uni-app) - uni-app + Vue3 + Vite
 - [`examples/taro`](./examples/taro) - Taro 4.2 + React + Webpack5

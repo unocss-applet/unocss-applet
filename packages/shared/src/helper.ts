@@ -1,4 +1,5 @@
-// 固定名称便于检查构建产物，同时避免 `/` 和 `.` 等不同符号共用别名。
+// 名称固定，便于检查构建产物。
+// 不同符号不能共用别名，例如 `/` 和 `.`。
 const appletCharNames: Record<string, string> = {
   '.': 'dot',
   ':': 'colon',
@@ -32,7 +33,7 @@ const appletCharNames: Record<string, string> = {
   ';': 'semicolon',
 }
 
-/** 自定义字符没有固定名称时，将字符码的十六进制数位映射为 a–p，仍只使用英文字母。 */
+/** 自定义字符没有固定名称。把字符码的十六进制数位映射为 a–p。结果只含英文字母。 */
 export function encodeAppletChar(char: string): string {
   const name = Object.hasOwn(appletCharNames, char)
     ? appletCharNames[char]
@@ -41,7 +42,8 @@ export function encodeAppletChar(char: string): string {
 }
 
 /**
- * 按 uni-app-x 的类名白名单编码：只保留 `A-Za-z0-9_-`，其余字符都编码。
+ * 按 uni-app-x 的类名白名单编码。
+ * 只保留 `A-Za-z0-9_-`。其余字符都编码。
  * @param value - 要编码的字符串
  * @returns 编码后的字符串
  */
@@ -55,8 +57,9 @@ export function encodeStrictClass(value: string): string {
 /**
  * 把非空格的非 ASCII 字符编码成字符码。
  *
- * 每个码点之间用 `z` 分隔。没有分隔符时，不同长度的码点序列可能拼出同一个
- * 数字串。`z` 不是数字，所以分段没有歧义。
+ * 每个码点之间用 `z` 分隔。
+ * 没有分隔符时，不同长度的码点序列可能拼出同一个数字串。
+ * `z` 不是数字。所以分段没有歧义。
  *
  * @param str - 要编码的字符串
  * @example

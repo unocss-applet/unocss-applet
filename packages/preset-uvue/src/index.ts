@@ -10,19 +10,21 @@ import { encodeUvueSelector, isValidUvueParent, isValidUvueSelector } from './se
 
 export interface PresetUvueOptions extends PresetWind3Options {
   /**
-   * 把 rem 转成 px。uni-app-x App 只支持 px 和 rpx。传 `false` 关闭转换。
+   * 把 rem 转成 px。uni-app-x App 只支持 px 和 rpx。
+   * 传 `false` 关闭转换。
    * @default true
    */
   remToPx?: boolean | { baseFontSize?: number }
 
   /**
-   * 丢弃不支持的选择器时，输出警告。
+   * 丢弃不支持的选择器时输出警告。
    * @default true
    */
   warnUnsupported?: boolean
 
   /**
-   * preflight 的根选择器。uni-app-x App 只允许 page 选择器或 class 选择器。
+   * preflight 的根选择器。
+   * uni-app-x App 只允许 page 选择器或 class 选择器。
    * @default ['page']
    */
   preflightRoot?: string | string[]
@@ -38,8 +40,9 @@ export interface PresetUvueOptions extends PresetWind3Options {
  * uni-app-x 蒸汽模式（App 平台）的 UnoCSS 预设。
  *
  * 规则：
- * - 只包 wind3。wind4 使用 `color-mix`、`@property`、`@supports`。App 不支持这些功能。
- * - 只保留 class 选择器和 `prefers-color-scheme` 媒体查询。其他规则在 postprocess 丢弃。
+ * - 只包 wind3。wind4 使用 `color-mix`、`@property`、`@supports`。App 不支持这些。
+ * - 只保留 class 选择器和 `prefers-color-scheme` 媒体查询。
+ *   其他规则在 postprocess 丢弃。
  * - 自动注册 strict 模式的 `transformerApplet`。它改写 `.uvue` 里的非法类名。
  */
 export function presetUvue(options: PresetUvueOptions = {}): Preset<object> {
@@ -113,8 +116,8 @@ export function presetUvue(options: PresetUvueOptions = {}): Preset<object> {
       ...toArray(rem?.postprocess),
       uvuePostprocess,
     ],
-    // `@unocss/vite` 和 `@unocss/cli` 只读用户配置的 `content.pipeline.include`。
-    // 预设无法加入该列表。用户必须按 README 的说明把 `.uvue` 加进去。
+    // `@unocss/vite` 和 `@unocss/cli` 只读用户的 `content.pipeline.include`。
+    // 预设无法加入这个列表。用户要按 README 把 `.uvue` 加进去。
     configResolved(config) {
       if (!config.transformers)
         config.transformers = []

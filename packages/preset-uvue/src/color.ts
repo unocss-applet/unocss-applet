@@ -10,7 +10,8 @@ const HSL_ALPHA = /\bhsla?\(\s*([\d.]+(?:deg)?)\s+([\d.]+%?)\s+([\d.]+%?)\s*\/\s
 const HSL = /\bhsl\(\s*([\d.]+(?:deg)?)\s+([\d.]+%?)\s+([\d.]+%?)\s*\)/g
 
 /**
- * 把现代颜色函数语法改成 App 支持的旧语法。已经是逗号语法的值不变。
+ * 把现代颜色函数语法改成 App 支持的旧语法。
+ * 已是逗号语法的值不变。
  */
 export function normalizeColorSyntax(value: string): string {
   return value
@@ -22,7 +23,8 @@ export function normalizeColorSyntax(value: string): string {
 
 /**
  * 先内联 `--un-*-opacity`，再规范颜色语法。
- * 规则没有定义变量时，使用 fallback。两者都没有时，使用 CSS 默认值 1。
+ * 规则没有定义变量时使用 fallback。
+ * 两者都没有时使用 CSS 默认值 1。
  */
 export function normalizeColorValue(value: string, opacity: Map<string, string>): string {
   if (opacity.size)

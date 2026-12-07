@@ -5,19 +5,19 @@ const rpxRE = /(-?[.\d]+)rpx/g
 
 export interface RemRpxOptions {
   /**
-   * 1rem 等于多少 px
+   * 1rem 等于多少 px。
    * @default 16
    */
   baseFontSize?: number
 
   /**
-   * 屏幕宽度，单位 px
+   * 屏幕宽度，单位 px。
    * @default 375
    */
   screenWidth?: number
 
   /**
-   * rem 转 rpx，还是 rpx 转 rem
+   * 转换方向：rem 转 rpx，或 rpx 转 rem。
    * @default 'rem2rpx'
    */
   mode?: 'rem2rpx' | 'rpx2rem'
