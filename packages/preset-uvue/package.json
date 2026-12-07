@@ -1,7 +1,7 @@
 {
   "name": "@unocss-applet/preset-uvue",
   "type": "module",
-  "version": "0.16.4",
+  "version": "0.17.0",
   "description": "The uni-app-x vapor-mode preset for [UnoCSS](https://github.com/unocss/unocss).",
   "author": "Neil Lee <zguolee@foxmail.com>",
   "license": "MIT",
