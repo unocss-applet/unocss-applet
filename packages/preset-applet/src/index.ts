@@ -11,6 +11,8 @@ import { variantSpaceAndDivide, variantWildcard } from './variants'
 
 export * from './types'
 
+const svgDataUrlRE = /\burl\(\s*"data:image\/svg\+xml;utf8,[^"]*"\s*\)/gi
+
 export function presetApplet(options: PresetAppletOptions = {}): Preset<object> {
   options.preset = options.preset ?? 'wind3'
   const unsupportedChars = [
@@ -144,6 +146,16 @@ export function presetApplet(options: PresetAppletOptions = {}): Preset<object> 
             util.parent = replaceUnsupportedChars(util.parent)
             util.parent = encodeNonSpaceLatin(util.parent)
           }
+          // WXSS（尤其是 iOS 微信）无法渲染 Iconify 3.1.8 新编码的 SVG URL。
+          // 只还原 presetIcons 所用的双引号 URL 中的冒号和斜杠，保留其他转义。
+          // @see https://github.com/unocss-applet/unocss-applet/issues/118
+          util.entries = util.entries.map((entry) => {
+            const [property, value, ...rest] = entry
+            if (typeof value !== 'string')
+              return entry
+            const compatibleValue = value.replace(svgDataUrlRE, url => url.replace(/%3a/gi, ':').replace(/%2f/gi, '/'))
+            return compatibleValue === value ? entry : [property, compatibleValue, ...rest]
+          })
           return util
         },
       ],
