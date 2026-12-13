@@ -23,7 +23,7 @@ export default function Index() {
       <View className="mt-[28PX] border-t-[1PX] border-[#dce4df] border-t-solid pt-[22PX]">
         <View className="text-[18PX] font-bold">按压反馈</View>
         <View className="mt-[7PX] mb-[16PX] text-[#52615a]">预期：按住后背景变深、文字变红加粗，松开恢复。H5 用鼠标悬停。</View>
-        <View className="box-border flex min-h-[56PX] items-center justify-center rounded-[8PX] bg-blue-100 px-[16PX] py-[12PX] text-slate-800 hover:text-red-700 hover:font-bold !hover:bg-gray-200">按住这里检查样式</View>
+        <View className="box-border flex min-h-[56PX] items-center justify-center rounded-[8PX] bg-blue-100 px-[16PX] py-[12PX] text-slate-800 !hover:text-red-700 hover:font-bold !hover:bg-gray-200">按住这里检查样式</View>
         <View className="mt-[14PX] mb-[7PX] text-[12PX] text-[#52615a]">原生 hoverClass · 按住变绿</View>
         <View className="box-border flex min-h-[56PX] items-center justify-center rounded-[8PX] bg-slate-100 px-[16PX] py-[12PX]" hoverClass="!bg-green-200">按住这里检查原生按压态</View>
       </View>

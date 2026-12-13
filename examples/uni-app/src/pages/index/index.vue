@@ -27,7 +27,7 @@ const decimalLabel = ['w-1', '2'].join(String.fromCharCode(46))
     <view class="mt-[28px] border-t-[1px] border-[#dce4df] border-t-solid pt-[22px]">
       <view class="text-[18px] font-bold">按压反馈</view>
       <view class="mt-[7px] mb-[16px] text-[#52615a]">预期：按住后背景变深、文字变红加粗，松开恢复。H5 用鼠标悬停。</view>
-      <view class="box-border flex min-h-[56px] items-center justify-center rounded-[8px] bg-blue-100 px-[16px] py-[12px] text-slate-800 hover:text-red-700 hover:font-bold !hover:bg-gray-200">按住这里检查样式</view>
+      <view class="box-border flex min-h-[56px] items-center justify-center rounded-[8px] bg-blue-100 px-[16px] py-[12px] text-slate-800 !hover:text-red-700 hover:font-bold !hover:bg-gray-200">按住这里检查样式</view>
       <view class="mt-[14px] mb-[7px] text-[12px] text-[#52615a]">原生 hover-class · 按住变绿</view>
       <view class="box-border flex min-h-[56px] items-center justify-center rounded-[8px] bg-slate-100 px-[16px] py-[12px]" hover-class="!bg-green-200">按住这里检查原生按压态</view>
     </view>
