@@ -154,7 +154,9 @@ export function presetApplet(options: PresetAppletOptions = {}): Preset<object> 
             if (typeof value !== 'string')
               return entry
             const compatibleValue = value.replace(svgDataUrlRE, url => url.replace(/%3a/gi, ':').replace(/%2f/gi, '/'))
-            return compatibleValue === value ? entry : [property, compatibleValue, ...rest]
+            return compatibleValue === value
+              ? entry
+              : [property, compatibleValue, ...rest]
           })
           return util
         },
